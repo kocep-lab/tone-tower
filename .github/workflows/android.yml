@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   push:
     branches: [main]
-    paths: ["web/**", "capacitor.config.json", "package.json", "android-res/**", ".github/workflows/android.yml"]
+    paths: ["web/**", "scripts/make_android_icons.py", "capacitor.config.json", "package.json", ".github/workflows/android.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -23,17 +23,8 @@ jobs:
       - name: Generate Android project
         run: |
           npx cap add android
-          # app icon
-          for d in mipmap-mdpi:48 mipmap-hdpi:72 mipmap-xhdpi:96 mipmap-xxhdpi:144 mipmap-xxxhdpi:192; do
-            dir=${d%%:*}; size=${d##*:}
-            python3 -m pip install -q pillow
-            python3 -c "
-from PIL import Image
-im=Image.open('web/icon-512.png').resize(($size,$size))
-for n in ('ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'):
-    im.save('android/app/src/main/res/$dir/'+n)
-"
-          done
+          python3 -m pip install -q pillow
+          python3 scripts/make_android_icons.py
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml
           npx cap sync android
       - name: Build debug APK
