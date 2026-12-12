@@ -25,3 +25,6 @@ CI: `pages.yml` deploys `web/` to GitHub Pages; `android.yml` wraps `web/` with 
 ## Known limitations
 - Leaderboard is demo data (backend planned: Supabase/Firebase).
 - Spoken audio uses the device's text-to-speech; it needs a Chinese voice installed.
+
+## Audio
+Word pronunciations are pre-generated into `web/audio/*.ogg` with the open-source [Piper](https://github.com/rhasspy/piper) `zh_CN-huayan-medium` voice (`scripts/build_audio.py`), so audio works on any device without installing a Chinese voice. If a recording is missing, the app falls back to the device's text-to-speech.

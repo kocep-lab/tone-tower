@@ -36,7 +36,7 @@
     <button id="playBtn" class="w-full py-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-lg font-semibold">🏆 Challenge mode</button>
     <div class="text-xs text-[var(--muted-foreground)] -mt-2">Endless timed climb · ranked on the leaderboard</div>
     <button id="learnBtn" class="w-full py-4 rounded-xl bg-[var(--success)] text-black text-lg font-semibold">🎓 Learning mode</button>
-    <div class="text-xs text-[var(--muted-foreground)] -mt-2">No timer, no leaderboard · words return on a smart schedule</div>
+    <div class="text-xs text-[var(--muted-foreground)] -mt-2">Timed &amp; endless like Challenge, no leaderboard · words return on a smart schedule</div>
     <button id="cardsBtn" class="w-full py-3 rounded-xl border border-[var(--border)] bg-[var(--card)] font-semibold">🗂️ Flashcards (<span id="deckCount">0</span> in my deck)</button>
     <button id="statsBtn" class="w-full py-3 rounded-xl border border-[var(--border)] bg-[var(--card)] font-semibold">📊 My progress</button>
     <div class="text-sm text-[var(--muted-foreground)]">Best floor: <b id="bestStart">0</b> · Best score: <b id="bestScoreStart">0</b></div>
@@ -88,7 +88,7 @@
 
     <div id="opts" class="grid grid-cols-2 gap-3"></div>
 
-    <button id="idk" class="hidden w-full py-2 rounded-lg border border-[var(--border)] text-sm text-[var(--muted-foreground)]">🤷 I don't know this one</button>
+    <button id="idk" class="hidden hidden w-full py-2 rounded-lg border border-[var(--border)] text-sm text-[var(--muted-foreground)]">🤷 I don't know this one</button>
     <div id="puRow" class="flex gap-3">
       <button id="pu5050" class="flex-1 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm">✂️ 50/50 (<span id="c5050">2</span>)</button>
       <button id="puFreeze" class="flex-1 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm">❄️ Freeze (<span id="cFreeze">2</span>)</button>
@@ -126,16 +126,16 @@
     </div>
     <div id="learnHeadline" class="text-center text-lg font-semibold"></div>
     <div id="lvlList" class="space-y-2"></div>
-    <button id="startLearn" class="w-full py-4 rounded-xl bg-[var(--success)] text-black text-lg font-semibold">Start session</button>
+    <button id="startLearn" class="w-full py-4 rounded-xl bg-[var(--success)] text-black text-lg font-semibold">Start climbing</button>
     <div class="text-xs text-[var(--muted-foreground)] bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
-      Sessions are 20 questions with no timer, mixing words from every level. New words are introduced easiest-first, then return after a few questions. Each time you get one right it comes back later, and once mastered it only shows up rarely to retest. A mistake brings it back soon.
+      Same timed, endless climb as Challenge mode, but with no leaderboard. It mixes words from every level. New words are introduced easiest-first, then return after a few questions. Each time you get one right it comes back later, and once mastered it only shows up rarely to retest. A mistake brings it back soon.
     </div>
   </div>
 
   <!-- Learning summary -->
   <div id="lover" class="hidden space-y-4 text-center pt-2">
     <div class="text-5xl">🎓</div>
-    <h2 class="text-2xl font-bold">Session complete</h2>
+    <h2 class="text-2xl font-bold">Run over</h2>
     <div class="text-4xl font-bold" id="lScore"></div>
     <div id="lMaster" class="text-[var(--success)] font-semibold"></div>
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-left">
@@ -248,17 +248,18 @@ function loadVoices(){
 }
 function updateVoiceStatus(){
   const el=$("voiceStatus");
+  el.textContent="Recorded Mandarin voice is built in."; return;
   if(!("speechSynthesis" in window)) el.textContent="Voice not supported here. Sound effects only.";
   else if(!voicesReady) el.textContent="Loading voices…";
   else if(zhVoice) el.textContent="Chinese voice: "+zhVoice.name;
   else el.textContent="No Chinese voice installed on this device. Install one in your system's language settings.";
 }
 if("speechSynthesis" in window){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; setTimeout(loadVoices,500); setTimeout(loadVoices,1500); }
-function stopSpeech(){ try{ speechSynthesis.cancel(); }catch(e){} }
-function speak(t){
-  if(!settings.audio || !("speechSynthesis" in window)) return;
+function stopSpeech(){ try{ speechSynthesis.cancel(); }catch(e){} try{ curAudio&&curAudio.pause(); }catch(e){} }
+let curAudio=null;
+function speakTTS(t){
+  if(!("speechSynthesis" in window)) return;
   try{
-    ac();
     speechSynthesis.cancel();
     if(speechSynthesis.paused) speechSynthesis.resume();
     const u=new SpeechSynthesisUtterance(t);
@@ -266,6 +267,18 @@ function speak(t){
     if(zhVoice) u.voice=zhVoice;
     setTimeout(()=>speechSynthesis.speak(u),60);
   }catch(e){}
+}
+// Plays the bundled recording for the word (works on every device); falls back to the device voice.
+function speak(t){
+  if(!settings.audio) return;
+  ac();
+  try{
+    if(curAudio){ curAudio.pause(); curAudio=null; }
+    const a=new Audio("audio/"+encodeURIComponent(t)+".ogg");
+    a.volume=1; curAudio=a;
+    a.onerror=()=>speakTTS(t);
+    const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>speakTTS(t));
+  }catch(e){ speakTTS(t); }
 }
 $("testAudio").onclick=()=>{
   ac(); const was=settings.audio;
@@ -425,7 +438,6 @@ function render(){
 $("speak").onclick=()=>{ if(!settings.audio){ settings.audio=true; saveSettings(); } speak(cur.w[0]); };
 
 function hud(){
-  if(S.mode==="learn"){ $("floor").textContent=Math.min(S.qn+1,S.total)+"/"+S.total; $("score").textContent=S.right; $("lives").textContent=""; return; }
   $("floor").textContent=S.floor; $("score").textContent=S.score;
   $("lives").textContent="❤️".repeat(S.lives)+"🖤".repeat(3-S.lives);
   $("streakTxt").textContent=S.streak>=2?`🔥 ${S.streak} streak ×${mult().toFixed(1)}`:"";
@@ -440,8 +452,9 @@ function answer(btn,ow){
   if(locked||!S) return; locked=true;
   const ok=ow[cur.field]===cur.answer;
   [...$("opts").children].forEach((b,i)=>{ if(cur.optW[i][cur.field]===cur.answer) b.classList.add("border-[var(--success)]","bg-[var(--success)]/20"); });
-  if(S.mode==="learn") return learnAnswer(btn,ok);
-  recordResult(cur.w[0], ok);
+  const L=S.mode==="learn", before=L?status(cur.w[0]):null;
+  recordResult(cur.w[0], ok, L);
+  if(L){ if(ok) S.right++; if(ok&&before!=="expert"&&status(cur.w[0])==="expert"){ S.newMastered[cur.w[0]]=cur.w; } }
   if(ok){
     const spent=S.qStart-S.time, fast=spent<S.limit*0.4;
     S.streak++;
@@ -462,7 +475,7 @@ function answer(btn,ow){
   }
 }
 function fail(msg, timedOut){
-  if(timedOut) recordResult(cur.w[0], false);
+  if(timedOut) recordResult(cur.w[0], false, S.mode==="learn");
   S.streak=0; S.lives--; missed[cur.w[0]]=cur.w; S.missedList[cur.w[0]]=cur.w;
   $("feedback").textContent=msg; sfx("bad"); speak(cur.w[0]);
   $("card").classList.remove("shake"); void $("card").offsetWidth; $("card").classList.add("shake");
@@ -471,7 +484,7 @@ function fail(msg, timedOut){
   setTimeout(()=>{ if(S&&S.alive) render(); },1300);
 }
 function tick(ts){
-  if(!S||!S.alive||S.mode==="learn") return;
+  if(!S||!S.alive) return;
   const dt=Math.min(0.1,(ts-last)/1000); last=ts;
   if(!locked){
     if(S.freeze>0) S.freeze-=dt; else S.time-=dt;
@@ -488,49 +501,21 @@ $("pu5050").onclick=()=>{
 $("puFreeze").onclick=()=>{
   if(!S||locked||S.pFreeze<=0) return; S.pFreeze--; S.freeze=5; $("feedback").textContent="❄️ Time frozen for 5s"; hud();
 };
-function setModeUI(learn){
-  ["timerWrap","timeRow","puRow"].forEach(id=>$(id).classList.toggle("hidden",learn));
-  $("idk").classList.toggle("hidden",!learn);
-  $("floorLbl").textContent=learn?"Question":"Floor"; $("scoreLbl").textContent=learn?"Correct":"Score";
-}
 function startGame(){
-  ac(); setModeUI(false);
+  ac();
   missed=store.get("tt_missed",{});
   S={mode:"challenge",floor:1,score:0,lives:3,streak:0,answered:0,time:10,cap:12,freeze:0,p5050:2,pFreeze:2,alive:true,lastWord:null,missedList:{}};
   $("feedback").textContent=""; show("game"); render(); hud();
   last=performance.now(); requestAnimationFrame(tick);
 }
 function startLearn(){
-  ac(); setModeUI(true);
-  S={mode:"learn",floor:1,total:20,qn:0,right:0,time:10,cap:12,streak:0,alive:true,lastWord:null,missedList:{},newMastered:{}};
+  ac();
+  S={mode:"learn",floor:1,score:0,lives:3,streak:0,answered:0,right:0,time:10,cap:12,freeze:0,p5050:2,pFreeze:2,alive:true,lastWord:null,missedList:{},newMastered:{}};
   $("feedback").textContent=""; show("game"); render(); hud();
+  last=performance.now(); requestAnimationFrame(tick);
 }
-function learnAnswer(btn,ok){
-  const h=cur.w[0], before=status(h);
-  recordResult(h,ok,true);
-  const after=status(h);
-  if(after==="expert"&&before!=="expert") S.newMastered[h]=cur.w;
-  S.qn++;
-  if(ok){
-    S.right++; sfx("good");
-    $("feedback").textContent=after==="expert"&&before!=="expert"?"✓ Correct. 🌟 Mastered! This word will now come back only rarely.":"✓ Correct";
-    if(cur.t===2) speak(h);
-  } else {
-    S.missedList[h]=cur.w; sfx("bad");
-    if(btn) btn.classList.add("border-[var(--error)]","bg-[var(--error)]/20");
-    $("feedback").textContent=`✗ ${cur.w[0]} · ${cur.w[1]} · ${cur.w[2]}`; speak(h);
-  }
-  hud();
-  if(S.qn>=S.total){ S.alive=false; setTimeout(learnEnd,ok?700:1700); return; }
-  setTimeout(()=>{ if(S&&S.alive) render(); }, ok?550:1700);
-}
-$("idk").onclick=()=>{
-  if(locked||!S||S.mode!=="learn") return; locked=true;
-  [...$("opts").children].forEach((b,i)=>{ if(cur.optW[i][cur.field]===cur.answer) b.classList.add("border-[var(--success)]","bg-[var(--success)]/20"); });
-  learnAnswer(null,false);
-};
 function learnEnd(){
-  $("lScore").textContent=`${S.right}/${S.total} correct`;
+  $("lScore").textContent=`Floor ${S.floor} · ${S.right} correct`;
   const nm=Object.values(S.newMastered);
   $("lMaster").textContent=nm.length?`🌟 Newly mastered: ${nm.map(w=>w[0]).join(" ")}`:"";
   const m=Object.values(S.missedList);
@@ -544,6 +529,7 @@ function learnEnd(){
 $("lAddAll").onclick=()=>{ Object.keys(S.missedList).forEach(addToDeck); $("lAddAll").textContent="✓ Added"; };
 $("lAgain").onclick=()=>startLearn();
 function end(){
+  if(S.mode==="learn"){ learnEnd(); return; }
   const prevBest=store.get("tt_best",0), prevFloor=store.get("tt_floor",0);
   const scores=store.get("tt_scores",[]); scores.push(S.score); scores.sort((a,b)=>b-a);
   store.set("tt_scores",scores.slice(0,10)); store.set("tt_missed",{...missed});
