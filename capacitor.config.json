@@ -1,0 +1,6 @@
+{
+  "appId": "com.tonetower.app",
+  "appName": "Tone Tower",
+  "webDir": "web",
+  "android": { "backgroundColor": "#0f172a" }
+}
