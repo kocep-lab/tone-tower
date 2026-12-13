@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0f172a;
+  --foreground: #f1f5f9;
+  --card: #1e293b;
+  --border: #334155;
+  --muted-foreground: #94a3b8;
+  --primary: #f59e0b;
+  --primary-foreground: #111827;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --link: #60a5fa;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: system-ui, -apple-system, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  min-height: 100vh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+button {
+  color: inherit;
+}
+
+.shake {
+  animation: shake 0.3s;
+}
+@keyframes shake {
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+.pop {
+  animation: pop 0.25s;
+}
+@keyframes pop {
+  50% { transform: scale(1.08); }
+}
+
+.opt {
+  transition: transform 0.08s;
+}
+.opt:active {
+  transform: scale(0.97);
+}
+
+.flip {
+  animation: flip 0.25s;
+}
+@keyframes flip {
+  0% { transform: rotateX(90deg); }
+  100% { transform: rotateX(0); }
+}
+
+.py {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  line-height: 1.15;
+}

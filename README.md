@@ -1,30 +1,30 @@
 # 🏯 Tone Tower
 
-An addictive Mandarin learning game. Web + Android.
+An addictive Mandarin learning game for Web (PWA) and Android.
 
 ## Modes
-- **🏆 Challenge mode** – endless timed multiple choice. Correct answers add time, streaks multiply the score, floors get harder, power-ups (50/50, freeze). Ranked on a leaderboard (demo data for now).
-- **🎓 Learning mode** – 20-question sessions, no timer, no leaderboard. Spaced repetition: a word comes back after a growing number of questions; after 12 correct in a row it counts as mastered and only reappears rarely for a retest. Progress per HSK level (1–3).
+- **🏆 Challenge mode** – endless timed multiple choice. Correct answers add time, streaks multiply the score, floors get harder, power-ups (50/50, freeze), plus listening-only questions. Ranked on a leaderboard (demo data for now).
+- **🎓 Learning mode** – same endless timed climb, no leaderboard. Spaced repetition: words come back after a growing number of questions; after 12 correct in a row a word counts as mastered and only reappears rarely for a retest. Shows per-word mastery progress (`4 / 12`) and HSK 1–3 progress bars.
 - **🗂️ Flashcards** – add missed words to your deck, review with Again / Got it.
 - **📊 My progress** – experts vs struggling words, mastery by HSK level.
-- Settings: audio on/off, pinyin on/off.
+- Settings: audio on/off, pinyin on/off, build version info.
 
 ## Try it on your phone
 - **Web / installable (PWA):** https://kocep-lab.github.io/tone-tower/ → open in Chrome → menu → *Add to Home screen*.
 - **Android APK:** download `tone-tower.apk` from the [latest release](https://github.com/kocep-lab/tone-tower/releases/tag/latest) and install it (allow "install unknown apps" for your browser).
 
 ## Develop
+```bash
+npm ci
+npm test          # run unit tests (node --test)
+npm run dev       # Vite dev server
+npm run build     # pre-compile Tailwind CSS + bundle to dist/
+npm run words     # regenerate src/words.js from HSK dataset
 ```
-npm run serve            # http://localhost:8080
-npm run words            # regenerate web/words.js (see below)
-```
-Vocabulary: HSK 2.0 levels 1–3 from [drkameleon/complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) (MIT), built by `scripts/build_words.py`.
 
-CI: `pages.yml` deploys `web/` to GitHub Pages; `android.yml` wraps `web/` with Capacitor and publishes a debug APK to the `latest` release.
+## Vocabulary & Audio
+- **Vocabulary:** 595 HSK 2.0 levels 1–3 words from [drkameleon/complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) (MIT), built by `scripts/build_words.py`.
+- **Audio:** Pre-generated non-clipping Mandarin pronunciations in `public/audio/*.ogg` using open-source [Piper](https://github.com/rhasspy/piper) (`zh_CN-huayan-medium`), built by `scripts/build_audio.py`. Falls back to device TTS if a file is missing.
 
-## Known limitations
-- Leaderboard is demo data (backend planned: Supabase/Firebase).
-- Spoken audio uses the device's text-to-speech; it needs a Chinese voice installed.
-
-## Audio
-Word pronunciations are pre-generated into `web/audio/*.ogg` with the open-source [Piper](https://github.com/rhasspy/piper) `zh_CN-huayan-medium` voice (`scripts/build_audio.py`), so audio works on any device without installing a Chinese voice. If a recording is missing, the app falls back to the device's text-to-speech.
+## Backlog
+See [BACKLOG.md](BACKLOG.md) for upcoming features (Daily Streak, Daily Challenge, and real online leaderboards + cloud sync).

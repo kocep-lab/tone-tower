@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tone Tower</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <meta name="theme-color" content="#111827">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+<div class="max-w-md mx-auto p-4 space-y-4" id="app">
+
+  <!-- Start -->
+  <div id="start" class="space-y-4 text-center pt-4">
+    <div class="text-6xl">🏯</div>
+    <h1 class="text-3xl font-bold">Tone Tower</h1>
+    <p class="text-[var(--muted-foreground)]">Climb as high as you can. Correct answers add time. Three mistakes or a timeout and you fall.</p>
+    <button id="playBtn" class="w-full py-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-lg font-semibold">🏆 Challenge mode</button>
+    <div class="text-xs text-[var(--muted-foreground)] -mt-2">Endless timed climb · ranked on the leaderboard</div>
+    <button id="learnBtn" class="w-full py-4 rounded-xl bg-[var(--success)] text-black text-lg font-semibold">🎓 Learning mode</button>
+    <div class="text-xs text-[var(--muted-foreground)] -mt-2">Timed &amp; endless like Challenge, no leaderboard · words return on a smart schedule</div>
+    <button id="cardsBtn" class="w-full py-3 rounded-xl border border-[var(--border)] bg-[var(--card)] font-semibold">🗂️ Flashcards (<span id="deckCount">0</span> in my deck)</button>
+    <button id="statsBtn" class="w-full py-3 rounded-xl border border-[var(--border)] bg-[var(--card)] font-semibold">📊 My progress</button>
+    <div class="text-sm text-[var(--muted-foreground)]">Best floor: <b id="bestStart">0</b> · Best score: <b id="bestScoreStart">0</b></div>
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-left space-y-2.5">
+      <div class="font-semibold">⚙️ Settings</div>
+      <label class="flex items-center justify-between text-sm min-h-[36px]">
+        <span>🔊 Audio (voice + sound effects)</span>
+        <input type="checkbox" id="audioToggle" class="w-5 h-5">
+      </label>
+      <label class="flex items-center justify-between text-sm min-h-[36px]">
+        <span>拼 Show pinyin above characters</span>
+        <input type="checkbox" id="pinyinToggle" class="w-5 h-5">
+      </label>
+      <div class="flex items-center justify-between text-sm">
+        <button id="testAudio" class="px-3 py-2 rounded-lg border border-[var(--border)] min-h-[40px]">▶ Test audio</button>
+        <span id="voiceStatus" class="text-xs text-[var(--muted-foreground)] text-right"></span>
+      </div>
+      <div id="buildInfo" class="text-xs text-[var(--muted-foreground)] pt-2 border-t border-[var(--border)] flex justify-between">
+        <span>Tone Tower</span>
+        <span id="buildVersion"></span>
+      </div>
+    </div>
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-left">
+      <div class="font-semibold mb-2">🏆 Leaderboard (demo data)</div>
+      <ol id="lbStart" class="space-y-1 text-sm"></ol>
+    </div>
+  </div>
+
+  <!-- Game -->
+  <div id="game" class="hidden space-y-3">
+    <div class="flex items-center justify-between text-sm">
+      <div class="flex items-center gap-2">
+        <button id="exitGame" aria-label="Exit to home" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-[var(--border)] text-base text-[var(--muted-foreground)]">✕</button>
+        <span>Floor <b id="floor">1</b></span>
+      </div>
+      <div id="lives" class="text-lg"></div>
+      <div>Score <b id="score">0</b></div>
+    </div>
+    <div id="timerWrap" class="h-3 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+      <div id="bar" class="h-full bg-[var(--success)]" style="width:100%"></div>
+    </div>
+    <div id="timeRow" class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+      <span id="timeTxt">10.0s</span>
+      <span id="streakTxt" class="font-semibold text-[var(--warning)]"></span>
+      <span id="tier"></span>
+    </div>
+
+    <div id="card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 text-center">
+      <div class="flex justify-between items-center mb-2 gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div id="prompt" class="text-xs uppercase tracking-wide text-[var(--muted-foreground)] truncate"></div>
+          <span id="wordMastery" class="hidden shrink-0 text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] font-medium"></span>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button id="gAudio" aria-label="Toggle audio" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-[var(--border)] text-base">🔊</button>
+          <button id="gPinyin" aria-label="Toggle pinyin" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-[var(--border)] text-base">拼</button>
+        </div>
+      </div>
+      <div id="qPy" class="py min-h-[1.25rem] text-base"></div>
+      <div id="question" class="text-6xl font-bold leading-tight min-h-[4.5rem] flex items-center justify-center"></div>
+      <button id="speak" class="mt-2 px-4 py-2 rounded-lg text-sm text-[var(--link)] min-h-[40px]">🔊 Hear it</button>
+    </div>
+
+    <div id="opts" class="grid grid-cols-2 gap-3"></div>
+
+    <div id="puRow" class="flex gap-3">
+      <button id="pu5050" class="flex-1 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm min-h-[44px]">✂️ 50/50 (<span id="c5050">2</span>)</button>
+      <button id="puFreeze" class="flex-1 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm min-h-[44px]">❄️ Freeze (<span id="cFreeze">2</span>)</button>
+    </div>
+    <div id="feedback" class="text-center text-sm min-h-[1.5rem]"></div>
+  </div>
+
+  <!-- Game over (Challenge) -->
+  <div id="over" class="hidden space-y-4 text-center pt-4">
+    <div class="text-5xl">💥</div>
+    <h2 class="text-2xl font-bold">You fell on floor <span id="oFloor"></span></h2>
+    <div class="text-4xl font-bold" id="oScore"></div>
+    <div id="newBest" class="text-[var(--warning)] font-semibold"></div>
+    <div id="rank" class="text-sm text-[var(--muted-foreground)]"></div>
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-left">
+      <div class="flex items-center justify-between mb-2">
+        <div class="font-semibold">Words to review</div>
+        <button id="addAll" class="text-xs px-2.5 py-1.5 rounded border border-[var(--border)]">➕ Add all to flashcards</button>
+      </div>
+      <div id="missed" class="text-sm space-y-2"></div>
+    </div>
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-left">
+      <div class="font-semibold mb-2">🏆 Leaderboard</div>
+      <ol id="lbOver" class="space-y-1 text-sm"></ol>
+    </div>
+    <button id="againBtn" class="w-full py-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-lg font-semibold">One more run</button>
+    <button id="homeBtn1" class="w-full py-3 text-sm text-[var(--muted-foreground)]">← Home</button>
+  </div>
+
+  <!-- Learning home -->
+  <div id="learn" class="hidden space-y-3">
+    <div class="flex items-center justify-between">
+      <button id="homeBtn4" class="min-h-[40px] px-2 text-sm text-[var(--muted-foreground)]">← Home</button>
+      <div class="text-sm font-semibold">🎓 Learning mode</div>
+      <div class="w-14"></div>
+    </div>
+    <div id="learnHeadline" class="text-center text-lg font-semibold"></div>
+    <div id="lvlList" class="space-y-2"></div>
+    <button id="startLearn" class="w-full py-4 rounded-xl bg-[var(--success)] text-black text-lg font-semibold">Start climbing</button>
+    <div class="text-xs text-[var(--muted-foreground)] bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+      Same timed, endless climb as Challenge mode, but with no leaderboard. It mixes words from every level. New words are introduced easiest-first, then return after a few questions. Each time you get one right it comes back later, and once mastered (12 in a row) it only shows up rarely to retest. A mistake brings it back soon.
+    </div>
+  </div>
+
+  <!-- Learning summary -->
+  <div id="lover" class="hidden space-y-4 text-center pt-2">
+    <div class="text-5xl">🎓</div>
+    <h2 class="text-2xl font-bold">Run over</h2>
+    <div class="text-4xl font-bold" id="lScore"></div>
+    <div id="lMaster" class="text-[var(--success)] font-semibold"></div>
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-left">
+      <div class="flex items-center justify-between mb-2">
+        <div class="font-semibold">Words to review</div>
+        <button id="lAddAll" class="text-xs px-2.5 py-1.5 rounded border border-[var(--border)]">➕ Add all to flashcards</button>
+      </div>
+      <div id="lMissed" class="text-sm space-y-2"></div>
+    </div>
+    <div id="lLevels" class="space-y-2 text-left"></div>
+    <button id="lAgain" class="w-full py-4 rounded-xl bg-[var(--success)] text-black text-lg font-semibold">Keep learning</button>
+    <button id="homeBtn5" class="w-full py-3 text-sm text-[var(--muted-foreground)]">← Home</button>
+  </div>
+
+  <!-- Stats -->
+  <div id="stats" class="hidden space-y-3">
+    <div class="flex items-center justify-between">
+      <button id="homeBtn3" class="min-h-[40px] px-2 text-sm text-[var(--muted-foreground)]">← Home</button>
+      <div class="text-sm font-semibold">📊 My progress</div>
+      <button id="resetStats" class="min-h-[40px] px-2 text-xs text-[var(--muted-foreground)]">Reset</button>
+    </div>
+    <div id="statLevels" class="space-y-2"></div>
+    <div class="grid grid-cols-4 gap-2 text-center text-xs" id="statSum"></div>
+    <div class="h-3 rounded-full overflow-hidden flex border border-[var(--border)]" id="statBar"></div>
+    <div id="statLists" class="space-y-3"></div>
+  </div>
+
+  <!-- Flashcards -->
+  <div id="cards" class="hidden space-y-3">
+    <div class="flex items-center justify-between">
+      <button id="homeBtn2" class="min-h-[40px] px-2 text-sm text-[var(--muted-foreground)]">← Home</button>
+      <div class="text-sm font-semibold">🗂️ Flashcards</div>
+      <div class="flex gap-2">
+        <button id="fcAudio" aria-label="Toggle audio" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-[var(--border)] text-base">🔊</button>
+        <button id="fcPinyin" aria-label="Toggle pinyin" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-[var(--border)] text-base">拼</button>
+      </div>
+    </div>
+    <div class="flex gap-2 text-sm">
+      <button id="deckMine" class="flex-1 py-2.5 rounded-lg border border-[var(--border)]">My deck</button>
+      <button id="deckAll" class="flex-1 py-2.5 rounded-lg border border-[var(--border)]">All words</button>
+    </div>
+    <div id="fcEmpty" class="hidden text-center text-[var(--muted-foreground)] py-8">
+      Your deck is empty. Add missed words after a run, or switch to “All words”.
+    </div>
+    <div id="fcArea" class="space-y-3">
+      <div class="text-xs text-center text-[var(--muted-foreground)]" id="fcProg"></div>
+      <div id="fcCard" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 text-center min-h-[14rem] flex flex-col items-center justify-center cursor-pointer select-none">
+        <div id="fcPy" class="py text-lg min-h-[1.4rem]"></div>
+        <div id="fcFront" class="text-7xl font-bold my-2"></div>
+        <div id="fcBack" class="hidden text-xl"></div>
+        <div id="fcHint" class="text-xs text-[var(--muted-foreground)] mt-3">Tap to flip</div>
+      </div>
+      <div class="flex gap-3">
+        <button id="fcAgain" class="flex-1 py-3 rounded-xl border border-[var(--error)] text-[var(--error)] font-semibold">Again</button>
+        <button id="fcGood" class="flex-1 py-3 rounded-xl bg-[var(--success)] text-black font-semibold">Got it</button>
+      </div>
+      <button id="fcAdd" class="w-full text-sm py-2.5 rounded-lg border border-[var(--border)]"></button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
