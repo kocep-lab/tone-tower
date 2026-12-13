@@ -32,6 +32,21 @@
         <span>🔊 Audio (voice + sound effects)</span>
         <input type="checkbox" id="audioToggle" class="w-5 h-5">
       </label>
+      <label class="flex items-center justify-between text-sm gap-2 min-h-[36px]">
+        <span>🗣️ Voice</span>
+        <select id="voiceSelect" class="bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-sm">
+          <option value="male">Male · Deep &amp; clear</option>
+          <option value="female">Female · Warm &amp; clear</option>
+        </select>
+      </label>
+      <label class="flex items-center justify-between text-sm gap-2 min-h-[36px]">
+        <span>🐢 Speech speed</span>
+        <select id="speedSelect" class="bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-sm">
+          <option value="0.8">Slow (0.8×)</option>
+          <option value="1">Normal (1.0×)</option>
+          <option value="1.2">Fast (1.2×)</option>
+        </select>
+      </label>
       <label class="flex items-center justify-between text-sm min-h-[36px]">
         <span>拼 Show pinyin above characters</span>
         <input type="checkbox" id="pinyinToggle" class="w-5 h-5">

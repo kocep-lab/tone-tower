@@ -21,17 +21,29 @@ const rivals = [
 const settings = {
   audio: store.get("tt_audio", true),
   pinyin: store.get("tt_pinyin", true),
+  voice: store.get("tt_voice", "male"),
+  speed: store.get("tt_speed", 1),
 };
+
+const speak = (hanzi, forceEnabled) =>
+  speakWord(hanzi, forceEnabled !== undefined ? forceEnabled : settings.audio, {
+    voice: settings.voice,
+    speed: settings.speed,
+  });
 
 function saveSettings() {
   store.set("tt_audio", settings.audio);
   store.set("tt_pinyin", settings.pinyin);
+  store.set("tt_voice", settings.voice);
+  store.set("tt_speed", settings.speed);
   syncSettingsUI();
 }
 
 function syncSettingsUI() {
   $("audioToggle").checked = settings.audio;
   $("pinyinToggle").checked = settings.pinyin;
+  $("voiceSelect").value = settings.voice;
+  $("speedSelect").value = String(settings.speed);
   for (const id of ["gAudio", "fcAudio"]) {
     $(id).textContent = settings.audio ? "🔊" : "🔇";
     $(id).style.opacity = settings.audio ? 1 : 0.5;
@@ -53,6 +65,16 @@ $("pinyinToggle").onchange = (e) => {
   settings.pinyin = e.target.checked;
   saveSettings();
 };
+$("voiceSelect").onchange = (e) => {
+  settings.voice = e.target.value;
+  saveSettings();
+  if (settings.audio) speak("你好", true);
+};
+$("speedSelect").onchange = (e) => {
+  settings.speed = Number(e.target.value) || 1;
+  saveSettings();
+  if (settings.audio) speak("你好", true);
+};
 
 function toggleAudio() {
   settings.audio = !settings.audio;
@@ -70,7 +92,7 @@ function togglePinyin() {
 
 $("gAudio").onclick = $("fcAudio").onclick = toggleAudio;
 $("gPinyin").onclick = $("fcPinyin").onclick = togglePinyin;
-$("voiceStatus").textContent = "Recorded Mandarin voice is built in.";
+$("voiceStatus").textContent = "Neural Mandarin voices built in.";
 $("buildVersion").textContent = typeof __BUILD_ID__ !== "undefined" ? __BUILD_ID__ : "dev";
 
 $("testAudio").onclick = () => {
@@ -80,9 +102,9 @@ $("testAudio").onclick = () => {
     return;
   }
   playSfx("up", true);
-  setTimeout(() => speakWord("你好", true), 350);
+  setTimeout(() => speak("你好", true), 350);
   setTimeout(() => {
-    $("voiceStatus").textContent = "Recorded Mandarin voice is built in.";
+    $("voiceStatus").textContent = "Neural Mandarin voices built in.";
   }, 2200);
 };
 
@@ -227,7 +249,7 @@ function renderQuestionFace() {
     $("qPy").textContent = "";
     qEl.innerHTML = `<button id="listenBig" class="px-6 py-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-5xl active:scale-95 transition">🔊</button>`;
     qEl.className = "min-h-[4.5rem] flex items-center justify-center";
-    $("listenBig").onclick = () => speakWord(w[0], true);
+    $("listenBig").onclick = () => speak(w[0], true);
   } else {
     const q = { 0: w[0], 1: w[0], 2: w[2], 3: w[1] }[t];
     $("qPy").textContent = settings.pinyin && t === 0 ? w[1] : "";
@@ -274,7 +296,7 @@ function render() {
   renderQuestionFace();
   $("speak").style.visibility = t === 2 || t === 4 ? "hidden" : "visible";
   S.limit = timeLimit(S.floor);
-  if (t !== 2) speakWord(w[0], settings.audio);
+  if (t !== 2) speak(w[0], settings.audio);
   $("tier").textContent = S.mode === "learn" ? "All words" : "HSK tier " + maxTier(S.floor);
   S.qStart = S.time;
 }
@@ -284,7 +306,7 @@ $("speak").onclick = () => {
     settings.audio = true;
     saveSettings();
   }
-  if (cur) speakWord(cur.w[0], true);
+  if (cur) speak(cur.w[0], true);
 };
 
 function hud() {
@@ -485,7 +507,7 @@ function renderMissedList(containerId, addAllId) {
             settings.audio = true;
             saveSettings();
           }
-          speakWord(b.dataset.say, true);
+          speak(b.dataset.say, true);
         })
     );
   $(containerId)
@@ -647,7 +669,7 @@ function fcNext() {
   fcWord = fcQueue.shift() || null;
   fcFlipped = false;
   fcRender();
-  if (fcWord) speakWord(fcWord[0], settings.audio);
+  if (fcWord) speak(fcWord[0], settings.audio);
 }
 
 function fcRender(keepFlip) {
@@ -682,7 +704,7 @@ $("fcCard").onclick = () => {
   if (!fcWord) return;
   fcFlipped = !fcFlipped;
   fcRender();
-  if (fcFlipped) speakWord(fcWord[0], settings.audio);
+  if (fcFlipped) speak(fcWord[0], settings.audio);
 };
 
 function fcGrade(good) {

@@ -42,14 +42,14 @@ export function playSfx(kind, enabled) {
   }
 }
 
-function speakTTSFallback(text) {
+function speakTTSFallback(text, speed = 1) {
   if (!("speechSynthesis" in window)) return;
   try {
     speechSynthesis.cancel();
     if (speechSynthesis.paused) speechSynthesis.resume();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "zh-CN";
-    u.rate = 0.82;
+    u.rate = Math.max(0.5, Math.min(1.5, 0.82 * speed));
     u.volume = 1;
     setTimeout(() => speechSynthesis.speak(u), 50);
   } catch {
@@ -71,25 +71,32 @@ export function stopSpeech() {
 
 /**
  * Reuses a single HTMLAudioElement to prevent decoder leaks on Android WebView.
- * Plays bundled non-clipping OGG audio; falls back to device TTS if missing.
+ * Plays bundled Microsoft Neural MP3 audio for the selected voice & speed;
+ * falls back to device TTS if a clip is missing.
  */
-export function speakWord(hanzi, enabled) {
+export function speakWord(hanzi, enabled, { voice = "male", speed = 1 } = {}) {
   if (!enabled || !hanzi) return;
   unlockAudio();
+  const safeVoice = voice === "female" ? "female" : "male";
+  const safeSpeed = Math.max(0.6, Math.min(1.5, Number(speed) || 1));
   try {
     if (!sharedAudio) {
       sharedAudio = new Audio();
       sharedAudio.preload = "auto";
     }
     sharedAudio.pause();
-    sharedAudio.onerror = () => speakTTSFallback(hanzi);
-    sharedAudio.src = `audio/${encodeURIComponent(hanzi)}.ogg`;
+    sharedAudio.onerror = () => speakTTSFallback(hanzi, safeSpeed);
+    sharedAudio.src = `audio/${safeVoice}/${encodeURIComponent(hanzi)}.mp3`;
     sharedAudio.volume = 1;
+    sharedAudio.preservesPitch = true;
+    sharedAudio.mozPreservesPitch = true;
+    sharedAudio.webkitPreservesPitch = true;
+    sharedAudio.playbackRate = safeSpeed;
     const pr = sharedAudio.play();
     if (pr && pr.catch) {
-      pr.catch(() => speakTTSFallback(hanzi));
+      pr.catch(() => speakTTSFallback(hanzi, safeSpeed));
     }
   } catch {
-    speakTTSFallback(hanzi);
+    speakTTSFallback(hanzi, safeSpeed);
   }
 }

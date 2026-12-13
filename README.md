@@ -24,7 +24,7 @@ npm run words     # regenerate src/words.js from HSK dataset
 
 ## Vocabulary & Audio
 - **Vocabulary:** 595 HSK 2.0 levels 1–3 words from [drkameleon/complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) (MIT), built by `scripts/build_words.py`.
-- **Audio:** Pre-generated non-clipping Mandarin pronunciations in `public/audio/*.ogg` using open-source [Piper](https://github.com/rhasspy/piper) (`zh_CN-huayan-medium`), built by `scripts/build_audio.py`. Falls back to device TTS if a file is missing.
+- **Audio:** Pre-generated Mandarin MP3 pronunciations in `public/audio/male/*.mp3` (`zh-CN-YunyangNeural`) and `public/audio/female/*.mp3` (`zh-CN-XiaoxiaoNeural`) via `edge-tts` (`scripts/build_audio.py`), with selectable voice and pitch-preserved speed (`0.8×` / `1.0×` / `1.2×`) in Settings. Falls back to device TTS if a file is missing.
 
 ## Backlog
 See [BACKLOG.md](BACKLOG.md) for upcoming features (Daily Streak, Daily Challenge, and real online leaderboards + cloud sync).
