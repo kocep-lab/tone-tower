@@ -60,7 +60,7 @@
   <!-- Game -->
   <div id="game" class="hidden space-y-3">
     <div class="flex items-center justify-between text-sm">
-      <div><span id="floorLbl">Floor</span> <b id="floor">1</b></div>
+      <div class="flex items-center gap-2"><button id="exitGame" class="px-2 py-0.5 rounded border border-[var(--border)] text-xs text-[var(--muted-foreground)]">✕</button><span><span id="floorLbl">Floor</span> <b id="floor">1</b></span></div>
       <div id="lives" class="text-lg"></div>
       <div><span id="scoreLbl">Score</span> <b id="score">0</b></div>
     </div>
@@ -234,7 +234,7 @@ function beep(freq,start,dur,type="sine",vol=.15){
 function sfx(kind){
   if(!settings.audio) return;
   if(kind==="good"){ beep(660,0,.1); beep(880,.09,.15); }
-  else if(kind==="bad"){ beep(200,0,.25,"sawtooth",.12); }
+  else if(kind==="bad"){ beep(260,0,.12,"triangle",.12); beep(190,.1,.16,"triangle",.12); }
   else if(kind==="up"){ beep(523,0,.1); beep(659,.1,.1); beep(784,.2,.18); }
 }
 let zhVoice=null, voicesReady=false;
@@ -296,13 +296,13 @@ function lbRender(el){
 }
 function home(){
   S&&(S.alive=false);
+  stopSpeech();
   $("bestStart").textContent = store.get("tt_floor",0);
   $("bestScoreStart").textContent = store.get("tt_best",0);
   $("deckCount").textContent = deck().length;
   lbRender($("lbStart")); show("start");
 }
-$("homeBtn1").onclick=$("homeBtn2").onclick=home;
-setTimeout(()=>{$("homeBtn4").onclick=home;$("homeBtn5").onclick=home;},0);
+$("homeBtn1").onclick=$("homeBtn2").onclick=$("homeBtn4").onclick=$("homeBtn5").onclick=$("exitGame").onclick=home;
 
 // ---------- Deck (flashcards) ----------
 // tt_deck: { hanzi: {box:0-4, due:timestamp} }
@@ -439,7 +439,8 @@ $("speak").onclick=()=>{ if(!settings.audio){ settings.audio=true; saveSettings(
 
 function hud(){
   $("floor").textContent=S.floor; $("score").textContent=S.score;
-  $("lives").textContent="❤️".repeat(S.lives)+"🖤".repeat(3-S.lives);
+  const lv=Math.max(0,Math.min(3,S.lives));
+  $("lives").textContent="❤️".repeat(lv)+"🖤".repeat(3-lv);
   $("streakTxt").textContent=S.streak>=2?`🔥 ${S.streak} streak ×${mult().toFixed(1)}`:"";
   $("c5050").textContent=S.p5050; $("cFreeze").textContent=S.pFreeze;
   $("timeTxt").textContent=Math.max(0,S.time).toFixed(1)+"s";
@@ -450,6 +451,7 @@ function hud(){
 
 function answer(btn,ow){
   if(locked||!S) return; locked=true;
+  stopSpeech();
   const ok=ow[cur.field]===cur.answer;
   [...$("opts").children].forEach((b,i)=>{ if(cur.optW[i][cur.field]===cur.answer) b.classList.add("border-[var(--success)]","bg-[var(--success)]/20"); });
   const L=S.mode==="learn", before=L?status(cur.w[0]):null;
@@ -466,7 +468,6 @@ function answer(btn,ow){
     else { $("feedback").textContent=`+${pts}${fast?" ⚡ fast!":""}`; sfx("good"); }
     if(S.floor%5===0 && S.answered%5===0){ S.p5050++; S.pFreeze++; $("feedback").textContent+=" · power-ups +1"; }
     $("card").classList.remove("pop"); void $("card").offsetWidth; $("card").classList.add("pop");
-    if(cur.t===2) speak(cur.w[0]);
     hud();
     setTimeout(()=>{ if(S&&S.alive) render(); },450);
   } else {
@@ -475,9 +476,12 @@ function answer(btn,ow){
   }
 }
 function fail(msg, timedOut){
+  stopSpeech();
   if(timedOut) recordResult(cur.w[0], false, S.mode==="learn");
-  S.streak=0; S.lives--; missed[cur.w[0]]=cur.w; S.missedList[cur.w[0]]=cur.w;
-  $("feedback").textContent=msg; sfx("bad"); speak(cur.w[0]);
+  S.streak=0;
+  S.lives = timedOut ? 0 : Math.max(0, S.lives - 1);
+  missed[cur.w[0]]=cur.w; S.missedList[cur.w[0]]=cur.w;
+  $("feedback").textContent=msg; sfx("bad");
   $("card").classList.remove("shake"); void $("card").offsetWidth; $("card").classList.add("shake");
   hud();
   if(S.lives<=0 || timedOut){ S.alive=false; setTimeout(end,1100); return; }
@@ -488,7 +492,7 @@ function tick(ts){
   const dt=Math.min(0.1,(ts-last)/1000); last=ts;
   if(!locked){
     if(S.freeze>0) S.freeze-=dt; else S.time-=dt;
-    if(S.time<=0){ S.time=0; locked=true; hud(); S.lives=0; fail("⏰ Time's up! "+cur.w[0]+" · "+cur.w[1]+" · "+cur.w[2], true); }
+    if(S.time<=0){ S.time=0; locked=true; fail("⏰ Time's up! "+cur.w[0]+" · "+cur.w[1]+" · "+cur.w[2], true); }
     else hud();
   }
   requestAnimationFrame(tick);
