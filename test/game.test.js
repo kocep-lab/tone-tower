@@ -81,3 +81,75 @@ test("clampLives prevents negative lives (timeout crash regression test)", () =>
   assert.ok(timeLimit(50) >= 3.5);
   assert.equal(levelInfo(W, {}, 1).pct, 0);
 });
+
+import { ACHIEVEMENTS, evaluateAchievements, detectRunCallouts } from "../src/achievements.js";
+
+test("evaluateAchievements unlocks badges once and persists across calls", () => {
+  assert.equal(ACHIEVEMENTS.length, 12);
+  const unlocked = {};
+  const first = evaluateAchievements(unlocked, {
+    streak: 10,
+    fastStreak: 5,
+    floor: 5,
+    score: 2600,
+    mode: "challenge",
+    masteredCount: 1,
+    runEnded: false,
+  });
+  assert.deepEqual(
+    first.map((a) => a.id),
+    ["streak_10", "speed_5", "floor_5", "score_2500", "master_1"]
+  );
+
+  // Calling again with same stats does not re-trigger already unlocked badges
+  const second = evaluateAchievements(unlocked, {
+    streak: 10,
+    fastStreak: 5,
+    floor: 5,
+    score: 2600,
+    mode: "challenge",
+    masteredCount: 1,
+    runEnded: true,
+  });
+  assert.deepEqual(
+    second.map((a) => a.id),
+    ["first_climb"]
+  );
+});
+
+test("detectRunCallouts fires new high score once per run, 10-in-a-row streaks, and tier unlocks", () => {
+  const state = {
+    mode: "challenge",
+    score: 1500,
+    floor: 5,
+    streak: 10,
+    fastStreak: 3,
+    notifiedHighScore: false,
+    notifiedHighFloor: false,
+  };
+  const evs = detectRunCallouts({
+    state,
+    prevBestScore: 1200,
+    prevBestFloor: 4,
+    justFlooredUp: true,
+    justMasteredWord: ["你好", "nǐ hǎo", "hello", 1],
+  });
+  const kinds = evs.map((e) => e.kind);
+  assert.ok(kinds.includes("record"), "Should emit new record callout");
+  assert.ok(kinds.includes("streak"), "Should emit 10-in-a-row streak callout");
+  assert.ok(kinds.includes("master"), "Should emit word mastered callout");
+  assert.ok(kinds.includes("speed"), "Should emit speed combo callout");
+  assert.ok(kinds.includes("floor"), "Should emit floor 5 HSK 2 unlock callout");
+
+  // Subsequent answer in same run should NOT re-fire high score or high floor
+  state.score = 1700;
+  state.streak = 11;
+  state.fastStreak = 4;
+  const nextEvs = detectRunCallouts({
+    state,
+    prevBestScore: 1200,
+    prevBestFloor: 4,
+    justFlooredUp: false,
+  });
+  assert.equal(nextEvs.length, 0);
+});

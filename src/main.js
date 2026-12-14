@@ -4,6 +4,14 @@ import { store, getDeckData, getDeckKeys, addToDeck, removeFromDeck } from "./st
 import { MASTER_N, LEVELS, recordWordResult, wordStatus, levelInfo } from "./srs.js";
 import { maxTier, timeLimit, multiplier, pickQuestion, clampLives } from "./game.js";
 import { unlockAudio, playSfx, speakWord, stopSpeech } from "./audio.js";
+import { ACHIEVEMENTS, evaluateAchievements, detectRunCallouts } from "./achievements.js";
+import {
+  burstConfetti,
+  showCelebrationBanner,
+  spawnScoreFloat,
+  animateCountUp,
+  haptic,
+} from "./celebrate.js";
 import { App } from "@capacitor/app";
 
 const $ = (id) => document.getElementById(id);
@@ -151,9 +159,11 @@ function home(pushHistory = false) {
   runId++;
   if (S) S.alive = false;
   stopSpeech();
+  $("card").classList.remove("card-on-fire", "card-godlike");
   $("bestStart").textContent = store.get("tt_floor", 0);
   $("bestScoreStart").textContent = store.get("tt_best", 0);
   $("deckCount").textContent = getDeckKeys().length;
+  $("achCount").textContent = `${Object.keys(achievements).length}/${ACHIEVEMENTS.length}`;
   lbRender($("lbStart"));
   show("start", pushHistory);
 }
@@ -183,9 +193,41 @@ window.addEventListener("popstate", () => {
   if (activeScreen !== "start") home(false);
 });
 
-// ---------- Word stats ----------
+// ---------- Word stats & Achievements ----------
 let stats = store.get("tt_stats", {});
 let qcount = store.get("tt_q", 0);
+let achievements = store.get("tt_ach", {});
+const masteredTotal = () => W.filter((w) => wordStatus(stats, w[0]) === "expert").length;
+
+function checkAndFireAchievements(runEnded = false) {
+  const newly = evaluateAchievements(achievements, {
+    streak: S ? S.streak : 0,
+    fastStreak: S ? S.fastStreak : 0,
+    floor: S ? S.floor : 1,
+    score: S ? S.score : 0,
+    mode: S ? S.mode : "challenge",
+    masteredCount: masteredTotal(),
+    runEnded,
+  });
+  if (!newly.length) return false;
+  store.set("tt_ach", achievements);
+  $("achCount").textContent = `${Object.keys(achievements).length}/${ACHIEVEMENTS.length}`;
+  newly.forEach((a, idx) => {
+    setTimeout(() => {
+      showCelebrationBanner({
+        kind: "achieve",
+        eyebrow: "🏅 Achievement Unlocked",
+        icon: a.icon,
+        title: a.title,
+        sub: a.desc,
+        duration: 2400,
+      });
+      burstConfetti("fireworks");
+      haptic("heavy");
+    }, idx * 320);
+  });
+  return true;
+}
 
 function recordResult(hanzi, ok, isLearn) {
   qcount = recordWordResult(stats, qcount, hanzi, ok, isLearn);
@@ -314,7 +356,11 @@ function hud() {
   $("score").textContent = S.score;
   const lv = clampLives(S.lives);
   $("lives").textContent = "❤️".repeat(lv) + "🖤".repeat(3 - lv);
-  $("streakTxt").textContent = S.streak >= 2 ? `🔥 ${S.streak} streak ×${multiplier(S.streak).toFixed(1)}` : "";
+  const fireIcon = S.streak >= 20 ? "👑" : S.streak >= 10 ? "🔥🔥" : "🔥";
+  $("streakTxt").textContent =
+    S.streak >= 2 ? `${fireIcon} ${S.streak} streak ×${multiplier(S.streak).toFixed(1)}` : "";
+  $("card").classList.toggle("card-on-fire", S.streak >= 10 && S.streak < 20);
+  $("card").classList.toggle("card-godlike", S.streak >= 20);
   $("c5050").textContent = S.p5050;
   $("cFreeze").textContent = S.pFreeze;
   $("timeTxt").textContent = Math.max(0, S.time).toFixed(1) + "s";
@@ -343,37 +389,62 @@ function answer(btn, ow) {
     }
   });
   const isLearn = S.mode === "learn";
-  const before = isLearn ? wordStatus(stats, cur.w[0]) : null;
+  const before = wordStatus(stats, cur.w[0]);
   recordResult(cur.w[0], ok, isLearn);
+  let justMasteredWord = null;
+  if (ok && before !== "expert" && wordStatus(stats, cur.w[0]) === "expert") {
+    justMasteredWord = cur.w;
+    if (isLearn) S.newMastered[cur.w[0]] = cur.w;
+  }
   if (isLearn) {
     if (ok) S.right++;
-    if (ok && before !== "expert" && wordStatus(stats, cur.w[0]) === "expert") {
-      S.newMastered[cur.w[0]] = cur.w;
-    }
     renderMasteryPill(cur.w[0]);
   }
   if (ok) {
     const spent = S.qStart - S.time;
     const fast = spent < S.limit * 0.4;
     S.streak++;
+    S.fastStreak = fast ? S.fastStreak + 1 : 0;
     const pts = Math.round((100 + (fast ? 50 : 0) + S.floor * 5) * multiplier(S.streak));
     S.score += pts;
     S.time = Math.min(S.cap, S.time + (fast ? 2.5 : 1.5));
     S.answered++;
-    if (S.answered % 5 === 0) {
+    const justFlooredUp = S.answered % 5 === 0;
+    if (justFlooredUp) {
       S.floor++;
       S.time = Math.min(S.cap, S.time + 1);
       $("feedback").textContent = `⬆️ Floor ${S.floor}!`;
-      playSfx("up", settings.audio);
     } else {
       $("feedback").textContent = `+${pts}${fast ? " ⚡ fast!" : ""}`;
-      playSfx("good", settings.audio);
     }
-    if (S.floor % 5 === 0 && S.answered % 5 === 0) {
+    if (justFlooredUp && S.floor % 5 === 0) {
       S.p5050++;
       S.pFreeze++;
       $("feedback").textContent += " · power-ups +1";
     }
+
+    spawnScoreFloat(btn, `+${pts}${fast ? " ⚡" : ""}`, fast);
+
+    const callouts = detectRunCallouts({
+      state: S,
+      prevBestScore: S.prevBestScore,
+      prevBestFloor: S.prevBestFloor,
+      justFlooredUp,
+      justMasteredWord,
+    });
+    const unlockedAny = checkAndFireAchievements(false);
+
+    let chosenSfx = justFlooredUp ? "up" : "good";
+    callouts.forEach((ev) => {
+      showCelebrationBanner(ev);
+      if (ev.confetti && ev.confetti !== "none") burstConfetti(ev.confetti);
+      if (ev.sfx && ev.sfx !== "none") chosenSfx = ev.sfx;
+    });
+    if (unlockedAny) chosenSfx = "achieve";
+    else if (callouts.length) haptic("medium");
+
+    playSfx(chosenSfx, settings.audio);
+
     $("card").classList.remove("pop");
     void $("card").offsetWidth;
     $("card").classList.add("pop");
@@ -391,6 +462,7 @@ function fail(msg, timedOut) {
   stopSpeech();
   if (timedOut) recordResult(cur.w[0], false, S.mode === "learn");
   S.streak = 0;
+  S.fastStreak = 0;
   S.lives = timedOut ? 0 : Math.max(0, S.lives - 1);
   missed[cur.w[0]] = cur.w;
   S.missedList[cur.w[0]] = cur.w;
@@ -451,6 +523,7 @@ function startRun(mode) {
   clearPending();
   runId++;
   unlockAudio();
+  $("card").classList.remove("card-on-fire", "card-godlike");
   missed = store.get("tt_missed", {});
   S = {
     mode,
@@ -458,6 +531,7 @@ function startRun(mode) {
     score: 0,
     lives: 3,
     streak: 0,
+    fastStreak: 0,
     answered: 0,
     right: 0,
     time: 10,
@@ -469,6 +543,10 @@ function startRun(mode) {
     lastWord: null,
     missedList: {},
     newMastered: {},
+    prevBestScore: store.get("tt_best", 0),
+    prevBestFloor: store.get("tt_floor", 0),
+    notifiedHighScore: false,
+    notifiedHighFloor: false,
   };
   $("feedback").textContent = "";
   show("game");
@@ -522,21 +600,31 @@ function renderMissedList(containerId, addAllId) {
 }
 
 function learnEnd() {
+  $("card").classList.remove("card-on-fire", "card-godlike");
+  const unlockedAny = checkAndFireAchievements(true);
   $("lScore").textContent = `Floor ${S.floor} · ${S.right} correct`;
   const nm = Object.values(S.newMastered);
   $("lMaster").textContent = nm.length ? `🌟 Newly mastered: ${nm.map((w) => w[0]).join(" ")}` : "";
   renderMissedList("lMissed", "lAddAll");
   $("lLevels").innerHTML = lvlBars();
   show("lover");
+  if (nm.length) {
+    burstConfetti("emerald");
+    if (!unlockedAny) playSfx("master", settings.audio);
+  } else if (unlockedAny) {
+    playSfx("achieve", settings.audio);
+  }
 }
 
 function end() {
+  $("card").classList.remove("card-on-fire", "card-godlike");
   if (S.mode === "learn") {
     learnEnd();
     return;
   }
   const prevBest = store.get("tt_best", 0);
   const prevFloor = store.get("tt_floor", 0);
+  const isNewBest = S.score > 0 && S.score > prevBest;
   const scores = store.get("tt_scores", []);
   scores.push(S.score);
   scores.sort((a, b) => b - a);
@@ -544,14 +632,25 @@ function end() {
   store.set("tt_missed", { ...missed });
   if (S.score > prevBest) store.set("tt_best", S.score);
   if (S.floor > prevFloor) store.set("tt_floor", S.floor);
+  const unlockedAny = checkAndFireAchievements(true);
+
+  $("overEmoji").innerHTML = isNewBest ? '<span class="trophy-bounce">🏆</span>' : "💥";
   $("oFloor").textContent = S.floor;
-  $("oScore").textContent = S.score + " pts";
-  $("newBest").textContent = S.score > prevBest ? "🎉 New personal best!" : "";
+  $("newBest").textContent = isNewBest ? "🎉 NEW PERSONAL BEST!" : "";
   const all = rivals.map((r) => r[1]).concat([S.score]).sort((a, b) => b - a);
   $("rank").textContent = `You'd rank #${all.indexOf(S.score) + 1} on the demo leaderboard`;
   renderMissedList("missed", "addAll");
   lbRender($("lbOver"));
   show("over");
+  animateCountUp($("oScore"), S.score, " pts");
+
+  if (isNewBest) {
+    burstConfetti("fireworks");
+    playSfx("record", settings.audio);
+    haptic("heavy");
+  } else if (unlockedAny) {
+    playSfx("achieve", settings.audio);
+  }
 }
 
 $("addAll").onclick = () => {
@@ -565,7 +664,7 @@ $("lAddAll").onclick = () => {
 $("playBtn").onclick = $("againBtn").onclick = startGame;
 $("lAgain").onclick = startLearn;
 
-// ---------- Stats screen ----------
+// ---------- Stats & Achievements screen ----------
 const STAT_META = {
   expert: ["🌟 Experts", "var(--success)", "Always getting these right"],
   struggling: ["⚠️ Struggling", "var(--error)", "Keep practicing these"],
@@ -573,7 +672,27 @@ const STAT_META = {
   new: ["🆕 Not seen yet", "var(--muted-foreground)", ""],
 };
 
+function renderAchievementsGrid() {
+  const unlockedCount = Object.keys(achievements).length;
+  $("achHeaderCount").textContent = `${unlockedCount} / ${ACHIEVEMENTS.length} unlocked`;
+  $("achGrid").innerHTML = ACHIEVEMENTS.map((a) => {
+    const won = Boolean(achievements[a.id]);
+    return `<div class="rounded-xl p-2.5 border ${
+      won
+        ? "border-amber-400/70 bg-amber-500/10"
+        : "border-[var(--border)] bg-[var(--background)]/40 opacity-55"
+    } flex items-start gap-2">
+      <div class="text-2xl leading-none shrink-0">${won ? a.icon : "🔒"}</div>
+      <div class="min-w-0">
+        <div class="text-xs font-bold leading-tight ${won ? "text-[var(--foreground)]" : "text-[var(--muted-foreground)]"}">${a.title}</div>
+        <div class="text-xs text-[var(--muted-foreground)] leading-snug mt-0.5">${a.desc}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
 function renderStats() {
+  renderAchievementsGrid();
   $("statLevels").innerHTML = lvlBars();
   const groups = { expert: [], struggling: [], learning: [], new: [] };
   W.forEach((w) => groups[wordStatus(stats, w[0])].push(w));

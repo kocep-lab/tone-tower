@@ -39,6 +39,22 @@ export function playSfx(kind, enabled) {
     beep(523, 0, 0.1);
     beep(659, 0.1, 0.1);
     beep(784, 0.2, 0.18);
+  } else if (kind === "streak") {
+    beep(587.3, 0, 0.09, "triangle", 0.15);
+    beep(739.9, 0.07, 0.09, "triangle", 0.15);
+    beep(880, 0.14, 0.11, "triangle", 0.16);
+    beep(1174.6, 0.22, 0.24, "sine", 0.18);
+  } else if (kind === "master") {
+    beep(659.3, 0, 0.1, "sine", 0.14);
+    beep(830.6, 0.08, 0.1, "sine", 0.14);
+    beep(987.8, 0.16, 0.12, "sine", 0.15);
+    beep(1318.5, 0.25, 0.28, "sine", 0.17);
+  } else if (kind === "record" || kind === "achieve") {
+    beep(523.3, 0, 0.1, "triangle", 0.16);
+    beep(659.3, 0.08, 0.1, "triangle", 0.16);
+    beep(784.0, 0.16, 0.11, "triangle", 0.17);
+    beep(1046.5, 0.25, 0.34, "triangle", 0.19);
+    beep(1318.5, 0.33, 0.28, "sine", 0.13);
   }
 }
 

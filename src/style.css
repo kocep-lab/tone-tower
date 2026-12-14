@@ -63,3 +63,200 @@ button {
   color: var(--muted-foreground);
   line-height: 1.15;
 }
+
+/* ---------- Streak Fire Aura on Question Card ---------- */
+.card-on-fire {
+  border-color: #f97316 !important;
+  box-shadow: 0 0 22px rgba(249, 115, 22, 0.28), inset 0 0 12px rgba(245, 158, 11, 0.08);
+  animation: firePulse 1.4s ease-in-out infinite;
+}
+
+.card-godlike {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 28px rgba(251, 191, 36, 0.42), 0 0 10px rgba(168, 85, 247, 0.3);
+  animation: godPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes firePulse {
+  0%, 100% { box-shadow: 0 0 16px rgba(249, 115, 22, 0.24); }
+  50% { box-shadow: 0 0 28px rgba(251, 191, 36, 0.42); }
+}
+
+@keyframes godPulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(251, 191, 36, 0.35), 0 0 10px rgba(56, 189, 248, 0.25); }
+  50% { box-shadow: 0 0 34px rgba(251, 191, 36, 0.6), 0 0 16px rgba(168, 85, 247, 0.45); }
+}
+
+/* ---------- Achievement & Milestone Banner Overlay ---------- */
+.ach-host {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 380px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 80;
+  pointer-events: none;
+}
+
+.ach-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1.5px solid #f59e0b;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 158, 11, 0.28);
+  backdrop-filter: blur(8px);
+  animation: achIn 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+.ach-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.18) 50%, transparent 75%);
+  transform: translateX(-120%);
+  animation: achShimmer 0.95s ease-out 0.15s forwards;
+}
+
+.ach-record {
+  border-color: #fbbf24;
+  background: linear-gradient(135deg, rgba(30, 27, 15, 0.96), rgba(45, 32, 10, 0.96));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 26px rgba(251, 191, 36, 0.45);
+}
+
+.ach-achieve {
+  border-color: #c084fc;
+  background: linear-gradient(135deg, rgba(28, 18, 48, 0.96), rgba(49, 24, 71, 0.96));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 26px rgba(192, 132, 252, 0.42);
+}
+
+.ach-streak {
+  border-color: #f97316;
+  background: linear-gradient(135deg, rgba(38, 18, 14, 0.96), rgba(54, 24, 12, 0.96));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 24px rgba(249, 115, 22, 0.4);
+}
+
+.ach-master {
+  border-color: #34d399;
+  background: linear-gradient(135deg, rgba(12, 36, 28, 0.96), rgba(16, 48, 36, 0.96));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 24px rgba(52, 211, 153, 0.38);
+}
+
+.ach-speed {
+  border-color: #38bdf8;
+  background: linear-gradient(135deg, rgba(12, 28, 46, 0.96), rgba(16, 38, 60, 0.96));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 22px rgba(56, 189, 248, 0.36);
+}
+
+.ach-floor {
+  border-color: #fbbf24;
+}
+
+.ach-out {
+  animation: achOut 0.26s ease-in forwards;
+}
+
+.ach-icon {
+  font-size: 1.9rem;
+  line-height: 1;
+  flex-shrink: 0;
+  animation: iconPop 0.5s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.ach-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.ach-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e9d5ff;
+  line-height: 1.1;
+}
+
+.ach-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.ach-sub {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  line-height: 1.25;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes achIn {
+  0% { opacity: 0; transform: translateY(-22px) scale(0.84); }
+  70% { opacity: 1; transform: translateY(2px) scale(1.03); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes achOut {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-16px) scale(0.92); }
+}
+
+@keyframes achShimmer {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(130%); }
+}
+
+@keyframes iconPop {
+  0% { transform: scale(0.4) rotate(-14deg); }
+  65% { transform: scale(1.22) rotate(6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* ---------- Floating +Score Pop ---------- */
+.score-float {
+  position: fixed;
+  transform: translate(-50%, 0);
+  pointer-events: none;
+  z-index: 65;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #4ade80;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  animation: floatUp 0.68s ease-out forwards;
+}
+
+.score-float-fast {
+  color: #fde047;
+  font-size: 1.05rem;
+}
+
+@keyframes floatUp {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
+  20% { opacity: 1; transform: translate(-50%, -6px) scale(1.08); }
+  100% { opacity: 0; transform: translate(-50%, -34px) scale(0.96); }
+}
+
+/* ---------- Trophy Bounce on New Personal Best ---------- */
+.trophy-bounce {
+  display: inline-block;
+  animation: trophyBounce 0.75s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes trophyBounce {
+  0% { transform: scale(0.4) rotate(-12deg); opacity: 0; }
+  60% { transform: scale(1.18) rotate(5deg); opacity: 1; }
+  80% { transform: scale(0.95) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
