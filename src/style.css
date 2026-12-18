@@ -87,16 +87,15 @@ button {
   50% { box-shadow: 0 0 34px rgba(251, 191, 36, 0.6), 0 0 16px rgba(168, 85, 247, 0.45); }
 }
 
-/* ---------- Achievement & Milestone Banner Overlay ---------- */
+/* ---------- Achievement & Milestone Banner Overlay (Bottom Negative Space) ---------- */
 .ach-host {
   position: fixed;
-  top: max(12px, env(safe-area-inset-top));
+  bottom: max(14px, calc(env(safe-area-inset-bottom) + 10px));
   left: 50%;
   transform: translateX(-50%);
-  width: min(92vw, 380px);
+  width: min(90vw, 360px);
   display: flex;
   flex-direction: column;
-  gap: 8px;
   z-index: 80;
   pointer-events: none;
 }
@@ -106,14 +105,14 @@ button {
   overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 16px;
+  gap: 10px;
+  padding: 8px 13px;
+  border-radius: 14px;
   background: rgba(15, 23, 42, 0.94);
   border: 1.5px solid #f59e0b;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 158, 11, 0.28);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 18px rgba(245, 158, 11, 0.24);
   backdrop-filter: blur(8px);
-  animation: achIn 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+  animation: achIn 0.38s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
 }
 
 .ach-banner::after {
@@ -122,37 +121,37 @@ button {
   inset: 0;
   background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.18) 50%, transparent 75%);
   transform: translateX(-120%);
-  animation: achShimmer 0.95s ease-out 0.15s forwards;
+  animation: achShimmer 0.95s ease-out 0.12s forwards;
 }
 
 .ach-record {
   border-color: #fbbf24;
   background: linear-gradient(135deg, rgba(30, 27, 15, 0.96), rgba(45, 32, 10, 0.96));
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 26px rgba(251, 191, 36, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52), 0 0 22px rgba(251, 191, 36, 0.4);
 }
 
 .ach-achieve {
   border-color: #c084fc;
   background: linear-gradient(135deg, rgba(28, 18, 48, 0.96), rgba(49, 24, 71, 0.96));
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 26px rgba(192, 132, 252, 0.42);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52), 0 0 22px rgba(192, 132, 252, 0.38);
 }
 
 .ach-streak {
   border-color: #f97316;
   background: linear-gradient(135deg, rgba(38, 18, 14, 0.96), rgba(54, 24, 12, 0.96));
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 24px rgba(249, 115, 22, 0.4);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 20px rgba(249, 115, 22, 0.36);
 }
 
 .ach-master {
   border-color: #34d399;
   background: linear-gradient(135deg, rgba(12, 36, 28, 0.96), rgba(16, 48, 36, 0.96));
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 24px rgba(52, 211, 153, 0.38);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 20px rgba(52, 211, 153, 0.34);
 }
 
 .ach-speed {
   border-color: #38bdf8;
   background: linear-gradient(135deg, rgba(12, 28, 46, 0.96), rgba(16, 38, 60, 0.96));
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 22px rgba(56, 189, 248, 0.36);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 18px rgba(56, 189, 248, 0.32);
 }
 
 .ach-floor {
@@ -160,14 +159,14 @@ button {
 }
 
 .ach-out {
-  animation: achOut 0.26s ease-in forwards;
+  animation: achOut 0.22s ease-in forwards;
 }
 
 .ach-icon {
-  font-size: 1.9rem;
+  font-size: 1.55rem;
   line-height: 1;
   flex-shrink: 0;
-  animation: iconPop 0.5s cubic-bezier(0.22, 1.4, 0.36, 1);
+  animation: iconPop 0.48s cubic-bezier(0.22, 1.4, 0.36, 1);
 }
 
 .ach-body {
@@ -176,7 +175,7 @@ button {
 }
 
 .ach-eyebrow {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -185,7 +184,7 @@ button {
 }
 
 .ach-title {
-  font-size: 0.98rem;
+  font-size: 0.9rem;
   font-weight: 800;
   letter-spacing: 0.02em;
   color: #ffffff;
@@ -193,9 +192,9 @@ button {
 }
 
 .ach-sub {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   color: #cbd5e1;
-  line-height: 1.25;
+  line-height: 1.2;
   margin-top: 1px;
   white-space: nowrap;
   overflow: hidden;
@@ -203,14 +202,14 @@ button {
 }
 
 @keyframes achIn {
-  0% { opacity: 0; transform: translateY(-22px) scale(0.84); }
-  70% { opacity: 1; transform: translateY(2px) scale(1.03); }
+  0% { opacity: 0; transform: translateY(22px) scale(0.88); }
+  70% { opacity: 1; transform: translateY(-2px) scale(1.02); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes achOut {
   0% { opacity: 1; transform: translateY(0) scale(1); }
-  100% { opacity: 0; transform: translateY(-16px) scale(0.92); }
+  100% { opacity: 0; transform: translateY(14px) scale(0.94); }
 }
 
 @keyframes achShimmer {

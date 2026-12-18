@@ -212,20 +212,18 @@ function checkAndFireAchievements(runEnded = false) {
   if (!newly.length) return false;
   store.set("tt_ach", achievements);
   $("achCount").textContent = `${Object.keys(achievements).length}/${ACHIEVEMENTS.length}`;
-  newly.forEach((a, idx) => {
-    setTimeout(() => {
-      showCelebrationBanner({
-        kind: "achieve",
-        eyebrow: "🏅 Achievement Unlocked",
-        icon: a.icon,
-        title: a.title,
-        sub: a.desc,
-        duration: 2400,
-      });
-      burstConfetti("fireworks");
-      haptic("heavy");
-    }, idx * 320);
+  newly.forEach((a) => {
+    showCelebrationBanner({
+      kind: "achieve",
+      eyebrow: "🏅 Achievement Unlocked",
+      icon: a.icon,
+      title: a.title,
+      sub: a.desc,
+      duration: 2200,
+    });
   });
+  burstConfetti("fireworks");
+  haptic("heavy");
   return true;
 }
 

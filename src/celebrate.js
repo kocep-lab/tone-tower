@@ -32,13 +32,13 @@ function ensureCanvas() {
 
 function spawnBurst(x, y, count, colors, spread = 1) {
   for (let i = 0; i < count; i++) {
-    const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.35 * spread;
-    const speed = (3.5 + Math.random() * 7.5) * (0.75 + spread * 0.35);
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.25 * spread;
+    const speed = (4 + Math.random() * 7.5) * (0.75 + spread * 0.35);
     particles.push({
       x,
       y,
       vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - Math.random() * 2,
+      vy: Math.sin(angle) * speed - Math.random() * 2.2,
       w: 5 + Math.random() * 6,
       h: 4 + Math.random() * 4,
       color: colors[Math.floor(Math.random() * colors.length)],
@@ -47,7 +47,7 @@ function spawnBurst(x, y, count, colors, spread = 1) {
       tilt: Math.random() * Math.PI * 2,
       vtilt: 0.12 + Math.random() * 0.18,
       life: 1,
-      decay: 0.011 + Math.random() * 0.011,
+      decay: 0.012 + Math.random() * 0.012,
       shape: Math.random() < 0.25 ? "circle" : "ribbon",
     });
   }
@@ -98,25 +98,26 @@ export function burstConfetti(preset = "gold") {
   const h = window.innerHeight;
   const colors = PALETTES[preset] || PALETTES.gold;
 
+  // Launch upward from the lower negative-space zone so the question card & top timer stay clear
   if (preset === "mini") {
-    spawnBurst(w * 0.5, h * 0.22, 24, colors, 0.9);
+    spawnBurst(w * 0.5, h * 0.86, 22, colors, 0.85);
   } else if (preset === "cyan") {
-    spawnBurst(w * 0.5, h * 0.25, 34, colors, 1.0);
+    spawnBurst(w * 0.5, h * 0.86, 32, colors, 0.95);
   } else if (preset === "emerald") {
-    spawnBurst(w * 0.5, h * 0.24, 46, colors, 1.1);
+    spawnBurst(w * 0.5, h * 0.85, 44, colors, 1.05);
   } else if (preset === "fire") {
-    spawnBurst(w * 0.5, h * 0.26, 54, colors, 1.15);
+    spawnBurst(w * 0.5, h * 0.86, 50, colors, 1.1);
   } else if (preset === "fireworks") {
-    spawnBurst(w * 0.25, h * 0.28, 38, colors, 1.2);
-    spawnBurst(w * 0.75, h * 0.28, 38, colors, 1.2);
+    spawnBurst(w * 0.22, h * 0.84, 36, colors, 1.1);
+    spawnBurst(w * 0.78, h * 0.84, 36, colors, 1.1);
     setTimeout(() => {
-      spawnBurst(w * 0.5, h * 0.2, 52, colors, 1.3);
+      spawnBurst(w * 0.5, h * 0.78, 48, colors, 1.2);
       if (!rafId) rafId = requestAnimationFrame(stepParticles);
-    }, 180);
+    }, 170);
   } else {
     // gold
-    spawnBurst(w * 0.3, h * 0.22, 38, colors, 1.15);
-    spawnBurst(w * 0.7, h * 0.22, 38, colors, 1.15);
+    spawnBurst(w * 0.28, h * 0.85, 36, colors, 1.05);
+    spawnBurst(w * 0.72, h * 0.85, 36, colors, 1.05);
   }
 
   if (!rafId) {
@@ -135,8 +136,10 @@ export function haptic(kind = "light") {
   }
 }
 
-// ---------- Non-blocking Achievement & Milestone Banner Stack ----------
+// ---------- Sleek Single-Pill Bottom Banner Queue ----------
 let bannerHost = null;
+let bannerQueue = [];
+let activeBannerState = null;
 
 function ensureBannerHost() {
   if (bannerHost) return bannerHost;
@@ -147,38 +150,67 @@ function ensureBannerHost() {
   return bannerHost;
 }
 
+function dismissActiveBanner(immediate = false) {
+  if (!activeBannerState) return;
+  const { el, timer } = activeBannerState;
+  clearTimeout(timer);
+  activeBannerState = null;
+  if (immediate) {
+    el.remove();
+    pumpBannerQueue();
+    return;
+  }
+  el.classList.add("ach-out");
+  setTimeout(() => {
+    el.remove();
+    pumpBannerQueue();
+  }, 220);
+}
+
+function pumpBannerQueue() {
+  if (activeBannerState || bannerQueue.length === 0 || typeof document === "undefined") return;
+  const host = ensureBannerHost();
+  const item = bannerQueue.shift();
+
+  const el = document.createElement("div");
+  el.className = `ach-banner ach-${item.kind}`;
+  el.innerHTML = `
+    <div class="ach-icon">${item.icon}</div>
+    <div class="ach-body">
+      ${item.eyebrow ? `<div class="ach-eyebrow">${item.eyebrow}</div>` : ""}
+      <div class="ach-title">${item.title}</div>
+      ${item.sub ? `<div class="ach-sub">${item.sub}</div>` : ""}
+    </div>
+  `;
+  host.replaceChildren(el);
+
+  const holdMs = bannerQueue.length > 0 ? Math.min(item.duration, 1200) : item.duration;
+  const timer = setTimeout(() => dismissActiveBanner(false), holdMs);
+  activeBannerState = { el, timer, shownAt: performance.now() };
+}
+
 export function showCelebrationBanner({
   kind = "streak",
   eyebrow = "",
   icon = "🔥",
   title = "",
   sub = "",
-  duration = 1950,
+  duration = 1850,
 }) {
   if (typeof document === "undefined") return;
-  const host = ensureBannerHost();
+  // Cap backlog to 3 items so rapid streaks never queue stale banners
+  if (bannerQueue.length >= 3) bannerQueue.shift();
+  bannerQueue.push({ kind, eyebrow, icon, title, sub, duration });
 
-  // Keep at most 2 banners visible so rapid combos stay crisp
-  while (host.children.length >= 2) {
-    host.firstElementChild.remove();
+  if (activeBannerState) {
+    // Shorten currently displayed banner gracefully so queued achievement appears promptly
+    const elapsed = performance.now() - activeBannerState.shownAt;
+    const remaining = Math.max(180, 950 - elapsed);
+    clearTimeout(activeBannerState.timer);
+    activeBannerState.timer = setTimeout(() => dismissActiveBanner(false), remaining);
+  } else {
+    pumpBannerQueue();
   }
-
-  const el = document.createElement("div");
-  el.className = `ach-banner ach-${kind}`;
-  el.innerHTML = `
-    <div class="ach-icon">${icon}</div>
-    <div class="ach-body">
-      ${eyebrow ? `<div class="ach-eyebrow">${eyebrow}</div>` : ""}
-      <div class="ach-title">${title}</div>
-      ${sub ? `<div class="ach-sub">${sub}</div>` : ""}
-    </div>
-  `;
-  host.appendChild(el);
-
-  setTimeout(() => {
-    el.classList.add("ach-out");
-    setTimeout(() => el.remove(), 280);
-  }, duration);
 }
 
 // ---------- Floating +Score Pop ----------
