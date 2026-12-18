@@ -233,6 +233,19 @@ button {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+.tut-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--border-strong);
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.tut-dot-active {
+  width: 22px;
+  background: var(--primary);
+}
+
 /* ---------- Gameplay Micro-Animations ---------- */
 .shake {
   animation: shake 0.3s;

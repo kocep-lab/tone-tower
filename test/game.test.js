@@ -165,3 +165,19 @@ test("detectRunCallouts fires new high score once per run, 10-in-a-row streaks, 
   });
   assert.equal(nextEvs.length, 0);
 });
+
+import { TUTORIAL_KEY, TUTORIAL_STEPS, shouldShowTutorial } from "../src/tutorial.js";
+
+test("first-time user tutorial shows once until onboarded", () => {
+  assert.equal(TUTORIAL_STEPS.length, 4);
+  const mem = {};
+  const fakeStore = {
+    get: (k, d) => (k in mem ? mem[k] : d),
+    set: (k, v) => {
+      mem[k] = v;
+    },
+  };
+  assert.equal(shouldShowTutorial(fakeStore), true);
+  fakeStore.set(TUTORIAL_KEY, true);
+  assert.equal(shouldShowTutorial(fakeStore), false);
+});

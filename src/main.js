@@ -13,6 +13,7 @@ import {
   haptic,
 } from "./celebrate.js";
 import { App } from "@capacitor/app";
+import { createTutorialController, shouldShowTutorial } from "./tutorial.js";
 
 const $ = (id) => document.getElementById(id);
 const byHanzi = (h) => W.find((w) => w[0] === h);
@@ -68,8 +69,9 @@ $("settingsModal").onclick = (e) => {
   if (e.target === $("settingsModal")) closeSettingsModal();
 };
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !$("settingsModal").classList.contains("hidden")) {
-    closeSettingsModal();
+  if (e.key === "Escape") {
+    if (tutorial && tutorial.isOpen()) tutorial.close(true);
+    else if (!$("settingsModal").classList.contains("hidden")) closeSettingsModal();
   }
 });
 
@@ -226,7 +228,9 @@ $("homeBtn1").onclick =
 // Handle Android hardware Back button (Capacitor) + browser back button
 try {
   App.addListener("backButton", () => {
-    if (!$("settingsModal").classList.contains("hidden")) {
+    if (tutorial && tutorial.isOpen()) {
+      tutorial.close(true);
+    } else if (!$("settingsModal").classList.contains("hidden")) {
       closeSettingsModal();
     } else if (activeScreen !== "start") {
       home(false);
@@ -916,8 +920,26 @@ $("cardsBtn").onclick = () => {
   fcNext();
 };
 
+const tutorial = createTutorialController({
+  modalEl: $("tutorialModal"),
+  store,
+  speak,
+  playSfx,
+  unlockAudio,
+  onStartLearn: startLearn,
+  onStartChallenge: startGame,
+});
+
+$("replayTutorial").onclick = () => {
+  closeSettingsModal();
+  tutorial.open(0);
+};
+
 syncSettingsUI();
 home(false);
+if (shouldShowTutorial(store)) {
+  tutorial.open(0);
+}
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});

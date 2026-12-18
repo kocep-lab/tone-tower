@@ -261,12 +261,16 @@
         <button id="testAudio" class="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--card-subtle)] font-medium min-h-[40px]">▶ Test audio</button>
         <span id="voiceStatus" class="text-xs text-[var(--muted-foreground)] text-right"></span>
       </div>
+      <button id="replayTutorial" class="w-full py-2.5 px-3 rounded-xl border border-[var(--border)] bg-[var(--card-subtle)] text-sm font-medium text-center min-h-[40px]">📖 Replay tutorial</button>
       <div id="buildInfo" class="text-xs text-[var(--muted-foreground)] pt-2 border-t border-[var(--border)] flex justify-between">
         <span>Tone Tower</span>
         <span id="buildVersion"></span>
       </div>
     </div>
   </div>
+
+  <!-- First-Time Tutorial Modal -->
+  <div id="tutorialModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tone Tower Tutorial"></div>
 
   <!-- Game -->
   <div id="game" class="hidden space-y-3">
