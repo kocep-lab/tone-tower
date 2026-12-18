@@ -12,10 +12,22 @@ test("HSK vocabulary has ~600 clean words with no broken variant/dynasty glosses
   assert.equal(byH.get("夏")[2], "summer");
   assert.equal(byH.get("笑")[2], "to laugh");
   assert.equal(byH.get("拿")[2], "to hold");
+  assert.deepEqual(byH.get("读").slice(1, 3), ["dú", "to read"]);
+  assert.deepEqual(byH.get("听").slice(1, 3), ["tīng", "to listen"]);
+  assert.deepEqual(byH.get("鸟").slice(1, 3), ["niǎo", "bird"]);
+  assert.deepEqual(byH.get("离").slice(1, 3), ["lí", "away from"]);
+  assert.deepEqual(byH.get("便宜").slice(1, 3), ["pián yi", "cheap; inexpensive"]);
+  assert.deepEqual(byH.get("告诉").slice(1, 3), ["gào su", "to tell"]);
+  assert.deepEqual(byH.get("药").slice(1, 3), ["yào", "medicine"]);
+  assert.deepEqual(byH.get("云").slice(1, 3), ["yún", "cloud"]);
+  assert.deepEqual(byH.get("东西").slice(1, 3), ["dōng xi", "thing; stuff"]);
+  const seenMeanings = new Set();
   for (const [h, py, m, lvl] of W) {
     assert.ok(h && py && m && [1, 2, 3].includes(lvl), `Invalid entry: ${h}`);
     assert.ok(!m.toLowerCase().includes("variant of"), `Broken variant gloss on ${h}: ${m}`);
     assert.ok(m.length <= 42, `Gloss too long on ${h}: ${m}`);
+    assert.ok(!seenMeanings.has(m), `Duplicate English meaning "${m}" on ${h}`);
+    seenMeanings.add(m);
   }
 });
 

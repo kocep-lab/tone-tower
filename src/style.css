@@ -1,32 +1,239 @@
 @import "tailwindcss";
 
+/* =========================================================
+   Tone Tower Theme System — Auto Dark (Lantern Night) & Light (Jade & Cream)
+   ========================================================= */
+
 :root {
-  --background: #0f172a;
-  --foreground: #f1f5f9;
-  --card: #1e293b;
-  --border: #334155;
-  --muted-foreground: #94a3b8;
+  /* Jade & Cream (Light Mode) */
+  --background: #fdf8f0;
+  --background-end: #f6eedf;
+  --foreground: #1b2434;
+  --card: #ffffff;
+  --card-subtle: #f7efe2;
+  --border: #e5d8c3;
+  --border-strong: #d5c3a6;
+  --muted-foreground: #667085;
+  --primary: #e14d3a;
+  --primary-lip: #b63626;
+  --primary-foreground: #ffffff;
+  --success: #29a36a;
+  --success-lip: #1d7d50;
+  --success-foreground: #ffffff;
+  --warning: #d97706;
+  --error: #dc2626;
+  --link: #0f766e;
+  --gold: #d99b26;
+  --gold-soft: rgba(217, 155, 38, 0.14);
+  --card-shadow: 0 4px 16px rgba(102, 74, 34, 0.08);
+  --opt-lip: #dfd1bb;
+  --lattice-color: rgba(217, 155, 38, 0.42);
+  --hud-pill: #ffffff;
+  --pagoda-moon-opacity: 0;
+  --pagoda-stars-opacity: 0;
+  --pagoda-cloud-fill: #e8f3ee;
+  --pagoda-cloud-stroke: #b9d7ca;
+  --pagoda-window: #fde68a;
+  --pagoda-wall: #fff5e4;
+}
+
+:root[data-theme="dark"] {
+  /* Lantern Night (Dark Mode) */
+  --background: #0d1528;
+  --background-end: #16203d;
+  --foreground: #f4f6fb;
+  --card: #192440;
+  --card-subtle: #121b33;
+  --border: rgba(245, 198, 108, 0.2);
+  --border-strong: rgba(245, 198, 108, 0.36);
+  --muted-foreground: #9aa7c2;
   --primary: #f59e0b;
+  --primary-lip: #b46906;
   --primary-foreground: #111827;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --error: #ef4444;
-  --link: #60a5fa;
+  --success: #22b573;
+  --success-lip: #147a4d;
+  --success-foreground: #ffffff;
+  --warning: #fbbf24;
+  --error: #f87171;
+  --link: #7dd3fc;
+  --gold: #fbbf24;
+  --gold-soft: rgba(251, 191, 36, 0.14);
+  --card-shadow: 0 10px 28px rgba(4, 8, 20, 0.42);
+  --opt-lip: #0c1224;
+  --lattice-color: rgba(251, 191, 36, 0.38);
+  --hud-pill: rgba(25, 36, 64, 0.92);
+  --pagoda-moon-opacity: 1;
+  --pagoda-stars-opacity: 1;
+  --pagoda-cloud-fill: #24355a;
+  --pagoda-cloud-stroke: #496191;
+  --pagoda-window: #ffe380;
+  --pagoda-wall: #fde8c8;
 }
 
 body {
-  background: var(--background);
+  background: linear-gradient(180deg, var(--background) 0%, var(--background-end) 100%);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: system-ui, -apple-system, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   min-height: 100vh;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 button {
   color: inherit;
+  cursor: pointer;
 }
 
+/* ---------- Cards & Tactile 3D-Lip Buttons ---------- */
+.tt-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+
+.btn-3d {
+  position: relative;
+  border-bottom-width: 4px;
+  border-bottom-style: solid;
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+
+.btn-3d:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.btn-challenge {
+  background: linear-gradient(180deg, var(--primary) 0%, color-mix(in srgb, var(--primary) 88%, #b91c1c) 100%);
+  color: var(--primary-foreground);
+  border-color: var(--primary-lip);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+.btn-learn {
+  background: linear-gradient(180deg, var(--success) 0%, color-mix(in srgb, var(--success) 88%, #047857) 100%);
+  color: var(--success-foreground);
+  border-color: var(--success-lip);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--success) 24%, transparent);
+}
+
+.hud-pill {
+  background: var(--hud-pill);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+
+/* ---------- Chinese Lattice Question Card ---------- */
+.chinese-card {
+  position: relative;
+  background: var(--card);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: var(--card-shadow);
+}
+
+.chinese-card::before,
+.chinese-card::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid var(--lattice-color);
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.chinese-card::after {
+  inset: 11px;
+  border-radius: 10px;
+  opacity: 0.45;
+}
+
+/* ---------- Pagoda Hero Animations ---------- */
+.pagoda-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto;
+}
+
+.pagoda-svg {
+  width: 210px;
+  height: 174px;
+  overflow: visible;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.18));
+}
+
+.lantern-sway {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: lanternSway 3.4s ease-in-out infinite;
+}
+
+.lantern-sway-alt {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: lanternSway 3.8s ease-in-out -1.5s infinite;
+}
+
+.cloud-drift {
+  animation: cloudDrift 6s ease-in-out infinite;
+}
+
+.cloud-drift-alt {
+  animation: cloudDrift 7s ease-in-out -3s infinite;
+}
+
+@keyframes lanternSway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@keyframes cloudDrift {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(4px); }
+}
+
+/* ---------- Settings Modal ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(7, 11, 22, 0.62);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+@media (min-width: 520px) {
+  .modal-backdrop {
+    align-items: center;
+  }
+}
+
+.modal-sheet {
+  width: 100%;
+  max-width: 420px;
+  background: var(--card);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 22px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.36);
+  animation: sheetIn 0.2s cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+
+@keyframes sheetIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------- Gameplay Micro-Animations ---------- */
 .shake {
   animation: shake 0.3s;
 }
@@ -39,14 +246,18 @@ button {
   animation: pop 0.25s;
 }
 @keyframes pop {
-  50% { transform: scale(1.08); }
+  50% { transform: scale(1.04); }
 }
 
 .opt {
-  transition: transform 0.08s;
+  transition: transform 0.08s ease, border-color 0.15s ease, background-color 0.15s ease;
+  border-bottom-width: 3px;
+  border-bottom-color: var(--opt-lip);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
 }
 .opt:active {
-  transform: scale(0.97);
+  transform: translateY(2px);
+  border-bottom-width: 1.5px;
 }
 
 .flip {
@@ -58,10 +269,10 @@ button {
 }
 
 .py {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--muted-foreground);
-  line-height: 1.15;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--link);
+  line-height: 1.2;
 }
 
 /* ---------- Streak Fire Aura on Question Card ---------- */
@@ -110,7 +321,7 @@ button {
   border-radius: 14px;
   background: rgba(15, 23, 42, 0.94);
   border: 1.5px solid #f59e0b;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 18px rgba(245, 158, 11, 0.24);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 0 18px rgba(245, 158, 11, 0.24);
   backdrop-filter: blur(8px);
   animation: achIn 0.38s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
 }
@@ -127,31 +338,31 @@ button {
 .ach-record {
   border-color: #fbbf24;
   background: linear-gradient(135deg, rgba(30, 27, 15, 0.96), rgba(45, 32, 10, 0.96));
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52), 0 0 22px rgba(251, 191, 36, 0.4);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 22px rgba(251, 191, 36, 0.4);
 }
 
 .ach-achieve {
   border-color: #c084fc;
   background: linear-gradient(135deg, rgba(28, 18, 48, 0.96), rgba(49, 24, 71, 0.96));
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52), 0 0 22px rgba(192, 132, 252, 0.38);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 22px rgba(192, 132, 252, 0.38);
 }
 
 .ach-streak {
   border-color: #f97316;
   background: linear-gradient(135deg, rgba(38, 18, 14, 0.96), rgba(54, 24, 12, 0.96));
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 20px rgba(249, 115, 22, 0.36);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), 0 0 20px rgba(249, 115, 22, 0.36);
 }
 
 .ach-master {
   border-color: #34d399;
   background: linear-gradient(135deg, rgba(12, 36, 28, 0.96), rgba(16, 48, 36, 0.96));
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 20px rgba(52, 211, 153, 0.34);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), 0 0 20px rgba(52, 211, 153, 0.34);
 }
 
 .ach-speed {
   border-color: #38bdf8;
   background: linear-gradient(135deg, rgba(12, 28, 46, 0.96), rgba(16, 38, 60, 0.96));
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48), 0 0 18px rgba(56, 189, 248, 0.32);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), 0 0 18px rgba(56, 189, 248, 0.32);
 }
 
 .ach-floor {
@@ -231,13 +442,13 @@ button {
   z-index: 65;
   font-weight: 800;
   font-size: 0.95rem;
-  color: #4ade80;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  color: #22c55e;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   animation: floatUp 0.68s ease-out forwards;
 }
 
 .score-float-fast {
-  color: #fde047;
+  color: #f59e0b;
   font-size: 1.05rem;
 }
 

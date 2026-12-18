@@ -6,53 +6,259 @@
   <title>Tone Tower</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
-  <meta name="theme-color" content="#111827">
+  <meta name="theme-color" id="themeColorMeta" content="#0d1528">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <script>
+    (function () {
+      var pref = "system";
+      try { pref = JSON.parse(localStorage.getItem("tt_theme") || '"system"'); } catch (e) {}
+      var dark = pref === "dark" || (pref !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      var m = document.getElementById("themeColorMeta");
+      if (m) m.setAttribute("content", dark ? "#0d1528" : "#fdf8f0");
+    })();
+  </script>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+<body class="antialiased">
 <div class="max-w-md mx-auto p-4 pb-20 space-y-4" id="app">
 
   <!-- Start -->
-  <div id="start" class="space-y-4 text-center pt-4">
-    <div class="text-6xl">🏯</div>
-    <h1 class="text-3xl font-bold">Tone Tower</h1>
-    <p class="text-[var(--muted-foreground)]">Climb as high as you can. Correct answers add time. Three mistakes or a timeout and you fall.</p>
-    <button id="playBtn" class="w-full py-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-lg font-semibold">🏆 Challenge mode</button>
-    <div class="text-xs text-[var(--muted-foreground)] -mt-2">Endless timed climb · ranked on the leaderboard</div>
-    <button id="learnBtn" class="w-full py-4 rounded-xl bg-[var(--success)] text-black text-lg font-semibold">🎓 Learning mode</button>
-    <div class="text-xs text-[var(--muted-foreground)] -mt-2">Timed &amp; endless like Challenge, no leaderboard · words return on a smart schedule</div>
-    <button id="cardsBtn" class="w-full py-3 rounded-xl border border-[var(--border)] bg-[var(--card)] font-semibold">🗂️ Flashcards (<span id="deckCount">0</span> in my deck)</button>
-    <button id="statsBtn" class="w-full py-3 rounded-xl border border-[var(--border)] bg-[var(--card)] font-semibold">📊 My progress · 🏅 <span id="achCount">0/12</span></button>
-    <div class="text-sm text-[var(--muted-foreground)]">Best floor: <b id="bestStart">0</b> · Best score: <b id="bestScoreStart">0</b></div>
+  <div id="start" class="space-y-4 text-center pt-1 relative">
+    <div class="flex justify-end">
+      <button id="openSettings" aria-label="Settings" class="hud-pill w-10 h-10 rounded-full flex items-center justify-center text-lg active:scale-95 transition">⚙️</button>
+    </div>
 
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-left space-y-2.5">
-      <div class="font-semibold">⚙️ Settings</div>
-      <label class="flex items-center justify-between text-sm min-h-[36px]">
-        <span>🔊 Audio (voice + sound effects)</span>
-        <input type="checkbox" id="audioToggle" class="w-5 h-5">
+    <!-- Cute Chinese Pagoda Hero -->
+    <div class="pagoda-wrap -mt-6">
+      <svg class="pagoda-svg" viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tone Tower Chinese Pagoda">
+        <defs>
+          <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff4cc" stop-opacity="0.95"/>
+            <stop offset="68%" stop-color="#fde08d" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f05a42"/>
+            <stop offset="100%" stop-color="#c93322"/>
+          </linearGradient>
+          <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe580"/>
+            <stop offset="100%" stop-color="#d99018"/>
+          </linearGradient>
+          <radialGradient id="lanternGlow" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#ffe48f"/>
+            <stop offset="55%" stop-color="#ff5a36"/>
+            <stop offset="100%" stop-color="#b91c1c"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Night moon & stars (visible in dark mode) -->
+        <g style="opacity: var(--pagoda-moon-opacity); transition: opacity .3s ease;">
+          <circle cx="120" cy="86" r="64" fill="url(#moonGlow)"/>
+          <circle cx="120" cy="86" r="46" fill="#fff3c4" opacity="0.92"/>
+        </g>
+        <g style="opacity: var(--pagoda-stars-opacity); transition: opacity .3s ease;" fill="#fde68a">
+          <path d="M40 36 l2 6 6 2 -6 2 -2 6 -2-6 -6-2 6-2z"/>
+          <path d="M198 44 l1.8 5 5 1.8 -5 1.8 -1.8 5 -1.8-5 -5-1.8 5-1.8z"/>
+          <circle cx="62" cy="24" r="2"/>
+          <circle cx="182" cy="28" r="1.8"/>
+          <circle cx="208" cy="86" r="2"/>
+          <circle cx="30" cy="92" r="1.8"/>
+        </g>
+
+        <!-- Back auspicious clouds (祥云) -->
+        <g class="cloud-drift" style="fill: var(--pagoda-cloud-fill); stroke: var(--pagoda-cloud-stroke);" stroke-width="1.6" stroke-linecap="round">
+          <path d="M24 72 c6-9 18-9 23-2 c4-3 12-1 13 5 c4 1 6 5 3 8 h-41 c-4-2-4-8 2-11z"/>
+          <path d="M174 56 c5-8 16-8 20-2 c4-2 10 0 11 5 c3 1 5 4 2 7 h-35 c-3-2-3-7 2-10z"/>
+        </g>
+
+        <!-- Golden Lotus / Gourd Finial -->
+        <path d="M120 14 c3 5 5 9 4 13 c3 2 4 6 2 9 h-12 c-2-3 -1-7 2-9 c-1-4 1-8 4-13z" fill="url(#goldGrad)" stroke="#9a5c0a" stroke-width="1.5"/>
+        <ellipse cx="120" cy="37" rx="9" ry="3.5" fill="url(#goldGrad)" stroke="#9a5c0a" stroke-width="1.3"/>
+
+        <!-- Tier 3 (Top) -->
+        <!-- Body -->
+        <rect x="94" y="64" width="52" height="22" rx="3" style="fill: var(--pagoda-wall);" stroke="#992b1e" stroke-width="1.8"/>
+        <rect x="108" y="69" width="24" height="14" rx="2.5" style="fill: var(--pagoda-window);" stroke="#b45309" stroke-width="1.4"/>
+        <path d="M120 69 v14 M108 76 h24" stroke="#b45309" stroke-width="1.1"/>
+        <rect x="97" y="64" width="5" height="22" fill="#c93322"/>
+        <rect x="138" y="64" width="5" height="22" fill="#c93322"/>
+        <!-- Upturned Sweeping Roof 3 -->
+        <path d="M72 60 Q98 58 120 38 Q142 58 168 60 Q158 69 144 68 H96 Q82 69 72 60 Z" fill="url(#roofGrad)" stroke="#8c2318" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M70 59 Q75 52 80 56 Q100 57 120 39 Q140 57 160 56 Q165 52 170 59" stroke="url(#goldGrad)" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+
+        <!-- Tier 2 (Middle) -->
+        <!-- Balcony rail -->
+        <rect x="86" y="84" width="68" height="6" rx="2" fill="#d94632" stroke="#8c2318" stroke-width="1.4"/>
+        <!-- Body -->
+        <rect x="82" y="106" width="76" height="25" rx="3" style="fill: var(--pagoda-wall);" stroke="#992b1e" stroke-width="1.8"/>
+        <rect x="105" y="111" width="30" height="16" rx="3" style="fill: var(--pagoda-window);" stroke="#b45309" stroke-width="1.4"/>
+        <path d="M120 111 v16 M105 119 h30" stroke="#b45309" stroke-width="1.1"/>
+        <rect x="87" y="106" width="6" height="25" fill="#c93322"/>
+        <rect x="147" y="106" width="6" height="25" fill="#c93322"/>
+        <!-- Upturned Sweeping Roof 2 -->
+        <path d="M58 102 Q88 99 120 86 Q152 99 182 102 Q170 112 154 110 H86 Q70 112 58 102 Z" fill="url(#roofGrad)" stroke="#8c2318" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M56 101 Q62 93 67 98 Q92 98 120 87 Q148 98 173 98 Q178 93 184 101" stroke="url(#goldGrad)" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+
+        <!-- Tier 1 (Base) -->
+        <!-- Balcony rail -->
+        <rect x="74" y="129" width="92" height="6" rx="2" fill="#d94632" stroke="#8c2318" stroke-width="1.4"/>
+        <!-- Body -->
+        <rect x="70" y="152" width="100" height="31" rx="3" style="fill: var(--pagoda-wall);" stroke="#992b1e" stroke-width="1.8"/>
+        <!-- Cute Moon-Gate Red Double Door -->
+        <path d="M104 183 v-13 a16 16 0 0 1 32 0 v13 z" fill="#c93322" stroke="#8c2318" stroke-width="1.8"/>
+        <line x1="120" y1="154" x2="120" y2="183" stroke="#8c2318" stroke-width="1.5"/>
+        <circle cx="115" cy="171" r="1.8" fill="#fde68a"/>
+        <circle cx="125" cy="171" r="1.8" fill="#fde68a"/>
+        <!-- Side Glowing Windows -->
+        <rect x="82" y="160" width="14" height="14" rx="2.5" style="fill: var(--pagoda-window);" stroke="#b45309" stroke-width="1.3"/>
+        <rect x="144" y="160" width="14" height="14" rx="2.5" style="fill: var(--pagoda-window);" stroke="#b45309" stroke-width="1.3"/>
+        <rect x="74" y="152" width="6" height="31" fill="#c93322"/>
+        <rect x="160" y="152" width="6" height="31" fill="#c93322"/>
+        <!-- Upturned Sweeping Roof 1 -->
+        <path d="M44 148 Q80 144 120 131 Q160 144 196 148 Q182 159 164 157 H76 Q58 159 44 148 Z" fill="url(#roofGrad)" stroke="#8c2318" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M42 147 Q48 139 54 144 Q86 144 120 132 Q154 144 186 144 Q192 139 198 147" stroke="url(#goldGrad)" stroke-width="3" stroke-linecap="round" fill="none"/>
+
+        <!-- Stone Steps Base -->
+        <rect x="64" y="182" width="112" height="6" rx="2.5" fill="#e5d8c3" stroke="#9b8970" stroke-width="1.4"/>
+        <rect x="96" y="185" width="48" height="6" rx="2" fill="#f3eadb" stroke="#9b8970" stroke-width="1.3"/>
+
+        <!-- Swaying Red Chinese Paper Lanterns (红灯笼) -->
+        <g class="lantern-sway">
+          <line x1="75" y1="64" x2="75" y2="71" stroke="#d99018" stroke-width="1.4"/>
+          <ellipse cx="75" cy="76" rx="5.5" ry="6.5" fill="url(#lanternGlow)" stroke="#991b1b" stroke-width="1.1"/>
+          <line x1="75" y1="82.5" x2="75" y2="87" stroke="#f59e0b" stroke-width="1.5"/>
+        </g>
+        <g class="lantern-sway-alt">
+          <line x1="165" y1="64" x2="165" y2="71" stroke="#d99018" stroke-width="1.4"/>
+          <ellipse cx="165" cy="76" rx="5.5" ry="6.5" fill="url(#lanternGlow)" stroke="#991b1b" stroke-width="1.1"/>
+          <line x1="165" y1="82.5" x2="165" y2="87" stroke="#f59e0b" stroke-width="1.5"/>
+        </g>
+        <g class="lantern-sway-alt">
+          <line x1="62" y1="106" x2="62" y2="114" stroke="#d99018" stroke-width="1.4"/>
+          <ellipse cx="62" cy="119" rx="6" ry="7" fill="url(#lanternGlow)" stroke="#991b1b" stroke-width="1.1"/>
+          <line x1="62" y1="126" x2="62" y2="131" stroke="#f59e0b" stroke-width="1.5"/>
+        </g>
+        <g class="lantern-sway">
+          <line x1="178" y1="106" x2="178" y2="114" stroke="#d99018" stroke-width="1.4"/>
+          <ellipse cx="178" cy="119" rx="6" ry="7" fill="url(#lanternGlow)" stroke="#991b1b" stroke-width="1.1"/>
+          <line x1="178" y1="126" x2="178" y2="131" stroke="#f59e0b" stroke-width="1.5"/>
+        </g>
+        <g class="lantern-sway">
+          <line x1="50" y1="152" x2="50" y2="160" stroke="#d99018" stroke-width="1.5"/>
+          <ellipse cx="50" cy="166" rx="6.5" ry="7.5" fill="url(#lanternGlow)" stroke="#991b1b" stroke-width="1.1"/>
+          <line x1="50" y1="173.5" x2="50" y2="179" stroke="#f59e0b" stroke-width="1.6"/>
+        </g>
+        <g class="lantern-sway-alt">
+          <line x1="190" y1="152" x2="190" y2="160" stroke="#d99018" stroke-width="1.5"/>
+          <ellipse cx="190" cy="166" rx="6.5" ry="7.5" fill="url(#lanternGlow)" stroke="#991b1b" stroke-width="1.1"/>
+          <line x1="190" y1="173.5" x2="190" y2="179" stroke="#f59e0b" stroke-width="1.6"/>
+        </g>
+
+        <!-- Foreground Auspicious Clouds (祥云) -->
+        <g class="cloud-drift-alt" style="fill: var(--pagoda-cloud-fill); stroke: var(--pagoda-cloud-stroke);" stroke-width="1.7" stroke-linecap="round">
+          <path d="M22 185 c4-11 18-13 25-5 c5-7 18-6 22 3 c6 0 11 5 9 11 h-58 c-4-3-3-8 2-9z"/>
+          <path d="M162 185 c4-9 17-10 22-3 c7-8 21-6 25 5 c5 1 6 6 2 9 h-52 c-3-5 0-10 3-11z"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="space-y-1">
+      <h1 class="text-3xl font-extrabold tracking-tight">Tone Tower</h1>
+      <p class="text-sm text-[var(--muted-foreground)]">Climb higher with Mandarin tones · 3 mistakes or a timeout and you fall</p>
+    </div>
+
+    <!-- Best Stats Pill -->
+    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full hud-pill text-xs font-semibold">
+      <span>🏆 Best floor: <b id="bestStart" class="text-[var(--gold)]">0</b></span>
+      <span class="opacity-40">·</span>
+      <span>Best score: <b id="bestScoreStart" class="text-[var(--gold)]">0</b></span>
+    </div>
+
+    <!-- Primary Mode Buttons -->
+    <div class="space-y-3 pt-1">
+      <button id="playBtn" class="btn-3d btn-challenge w-full py-3.5 px-4 rounded-2xl text-left flex items-center gap-3.5">
+        <span class="text-3xl leading-none">🏆</span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-lg font-extrabold leading-tight">Challenge Mode</span>
+          <span class="block text-xs opacity-90 font-medium mt-0.5">Endless timed climb · ranked on the leaderboard</span>
+        </span>
+      </button>
+
+      <button id="learnBtn" class="btn-3d btn-learn w-full py-3.5 px-4 rounded-2xl text-left flex items-center gap-3.5">
+        <span class="text-3xl leading-none">🎓</span>
+        <span class="flex-1 min-w-0">
+          <span class="block text-lg font-extrabold leading-tight">Learning Mode</span>
+          <span class="block text-xs opacity-90 font-medium mt-0.5">Timed &amp; endless · smart spaced-repetition review</span>
+        </span>
+      </button>
+    </div>
+
+    <!-- Side-by-side Secondary Cards -->
+    <div class="grid grid-cols-2 gap-3">
+      <button id="cardsBtn" class="tt-card rounded-2xl p-3.5 text-center active:scale-[0.98] transition space-y-1">
+        <div class="text-2xl">🗂️</div>
+        <div class="font-bold text-sm">Flashcards</div>
+        <div class="text-xs text-[var(--muted-foreground)]"><span id="deckCount">0</span> in my deck</div>
+      </button>
+      <button id="statsBtn" class="tt-card rounded-2xl p-3.5 text-center active:scale-[0.98] transition space-y-1">
+        <div class="text-2xl">🏅</div>
+        <div class="font-bold text-sm">Progress</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Badges <span id="achCount">0/12</span></div>
+      </button>
+    </div>
+
+    <!-- Leaderboard Card -->
+    <div class="tt-card rounded-2xl p-3.5 text-left">
+      <div class="font-bold text-sm mb-2 flex items-center justify-between">
+        <span>🏆 Leaderboard</span>
+        <span class="text-xs font-normal text-[var(--muted-foreground)]">Demo data</span>
+      </div>
+      <ol id="lbStart" class="space-y-1.5 text-sm"></ol>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-sheet p-4 space-y-3 text-left">
+      <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+        <div id="settingsTitle" class="font-bold text-base">⚙️ Settings</div>
+        <button id="closeSettings" aria-label="Close settings" class="w-9 h-9 rounded-full border border-[var(--border)] flex items-center justify-center text-sm text-[var(--muted-foreground)]">✕</button>
+      </div>
+      <label class="flex items-center justify-between text-sm gap-2 min-h-[38px]">
+        <span>🎨 Appearance</span>
+        <select id="themeSelect" class="bg-[var(--card-subtle)] border border-[var(--border)] rounded-xl px-2.5 py-1.5 text-sm">
+          <option value="system">Auto (Phone setting)</option>
+          <option value="dark">Lantern Night (Dark)</option>
+          <option value="light">Jade &amp; Cream (Light)</option>
+        </select>
       </label>
-      <label class="flex items-center justify-between text-sm gap-2 min-h-[36px]">
+      <label class="flex items-center justify-between text-sm min-h-[38px]">
+        <span>🔊 Audio (voice + sound effects)</span>
+        <input type="checkbox" id="audioToggle" class="w-5 h-5 accent-[var(--primary)]">
+      </label>
+      <label class="flex items-center justify-between text-sm gap-2 min-h-[38px]">
         <span>🗣️ Voice</span>
-        <select id="voiceSelect" class="bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-sm">
+        <select id="voiceSelect" class="bg-[var(--card-subtle)] border border-[var(--border)] rounded-xl px-2.5 py-1.5 text-sm">
           <option value="male">Male · Deep &amp; clear</option>
           <option value="female">Female · Warm &amp; clear</option>
         </select>
       </label>
-      <label class="flex items-center justify-between text-sm gap-2 min-h-[36px]">
+      <label class="flex items-center justify-between text-sm gap-2 min-h-[38px]">
         <span>🐢 Speech speed</span>
-        <select id="speedSelect" class="bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 text-sm">
+        <select id="speedSelect" class="bg-[var(--card-subtle)] border border-[var(--border)] rounded-xl px-2.5 py-1.5 text-sm">
           <option value="0.8">Slow (0.8×)</option>
           <option value="1">Normal (1.0×)</option>
           <option value="1.2">Fast (1.2×)</option>
         </select>
       </label>
-      <label class="flex items-center justify-between text-sm min-h-[36px]">
+      <label class="flex items-center justify-between text-sm min-h-[38px]">
         <span>拼 Show pinyin above characters</span>
-        <input type="checkbox" id="pinyinToggle" class="w-5 h-5">
+        <input type="checkbox" id="pinyinToggle" class="w-5 h-5 accent-[var(--primary)]">
       </label>
-      <div class="flex items-center justify-between text-sm">
-        <button id="testAudio" class="px-3 py-2 rounded-lg border border-[var(--border)] min-h-[40px]">▶ Test audio</button>
+      <div class="flex items-center justify-between text-sm pt-1">
+        <button id="testAudio" class="px-3.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--card-subtle)] font-medium min-h-[40px]">▶ Test audio</button>
         <span id="voiceStatus" class="text-xs text-[var(--muted-foreground)] text-right"></span>
       </div>
       <div id="buildInfo" class="text-xs text-[var(--muted-foreground)] pt-2 border-t border-[var(--border)] flex justify-between">
@@ -60,90 +266,96 @@
         <span id="buildVersion"></span>
       </div>
     </div>
-
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-left">
-      <div class="font-semibold mb-2">🏆 Leaderboard (demo data)</div>
-      <ol id="lbStart" class="space-y-1 text-sm"></ol>
-    </div>
   </div>
 
   <!-- Game -->
   <div id="game" class="hidden space-y-3">
-    <div class="flex items-center justify-between text-sm">
+    <div class="flex items-center justify-between gap-2 text-sm">
       <div class="flex items-center gap-2">
-        <button id="exitGame" aria-label="Exit to home" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-[var(--border)] text-base text-[var(--muted-foreground)]">✕</button>
-        <span>Floor <b id="floor">1</b></span>
+        <button id="exitGame" aria-label="Exit to home" class="hud-pill w-10 h-10 flex items-center justify-center rounded-full text-base text-[var(--muted-foreground)]">✕</button>
+        <div class="hud-pill px-3 py-1.5 rounded-full flex items-center gap-1.5 font-semibold">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path d="M16 3 L18 7 H14 Z" fill="#f59e0b"/>
+            <path d="M7 13 Q12 12 16 7 Q20 12 25 13 L23 15 H9 Z" fill="#e14d3a"/>
+            <rect x="10" y="15" width="12" height="4" fill="#fde8c8"/>
+            <path d="M5 21 Q11 20 16 17 Q21 20 27 21 L24 23 H8 Z" fill="#e14d3a"/>
+            <rect x="8" y="23" width="16" height="6" rx="1" fill="#c93322"/>
+            <rect x="14" y="25" width="4" height="4" rx="1" fill="#fde68a"/>
+          </svg>
+          <span>Floor <b id="floor">1</b></span>
+        </div>
       </div>
-      <div id="lives" class="text-lg"></div>
-      <div>Score <b id="score">0</b></div>
+      <div id="lives" class="hud-pill px-2.5 py-1 rounded-full text-base leading-none"></div>
+      <div class="hud-pill px-3 py-1.5 rounded-full font-semibold">⭐ <b id="score">0</b></div>
     </div>
-    <div id="timerWrap" class="h-3 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
-      <div id="bar" class="h-full bg-[var(--success)]" style="width:100%"></div>
+
+    <div id="timerWrap" class="h-3 rounded-full bg-[var(--card-subtle)] border border-[var(--border)] overflow-hidden">
+      <div id="bar" class="h-full bg-[var(--success)] rounded-full transition-[width] duration-75" style="width:100%"></div>
     </div>
-    <div id="timeRow" class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-      <span id="timeTxt">10.0s</span>
-      <span id="streakTxt" class="font-semibold text-[var(--warning)]"></span>
+    <div id="timeRow" class="flex items-center justify-between text-xs text-[var(--muted-foreground)] px-0.5">
+      <span id="timeTxt" class="font-semibold">10.0s</span>
+      <span id="streakTxt" class="font-bold text-[var(--warning)]"></span>
       <span id="tier"></span>
     </div>
 
-    <div id="card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 text-center">
-      <div class="flex justify-between items-center mb-2 gap-2">
+    <div id="card" class="chinese-card rounded-2xl p-5 text-center">
+      <div class="flex justify-between items-center mb-2 gap-2 relative z-10">
         <div class="flex items-center gap-2 min-w-0">
-          <div id="prompt" class="text-xs uppercase tracking-wide text-[var(--muted-foreground)] truncate"></div>
-          <span id="wordMastery" class="hidden shrink-0 text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] font-medium"></span>
+          <div id="prompt" class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] truncate"></div>
+          <span id="wordMastery" class="hidden shrink-0 text-xs px-2 py-0.5 rounded-full bg-[var(--card-subtle)] border border-[var(--border)] font-semibold"></span>
         </div>
-        <div class="flex gap-2 shrink-0">
-          <button id="gAudio" aria-label="Toggle audio" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-[var(--border)] text-base">🔊</button>
-          <button id="gPinyin" aria-label="Toggle pinyin" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-[var(--border)] text-base">拼</button>
+        <div class="flex gap-1.5 shrink-0">
+          <button id="gAudio" aria-label="Toggle audio" class="w-9 h-9 flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card-subtle)] text-base">🔊</button>
+          <button id="gPinyin" aria-label="Toggle pinyin" class="w-9 h-9 flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card-subtle)] text-base font-bold">拼</button>
         </div>
       </div>
-      <div id="qPy" class="py min-h-[1.25rem] text-base"></div>
-      <div id="question" class="text-6xl font-bold leading-tight min-h-[4.5rem] flex items-center justify-center"></div>
-      <button id="speak" class="mt-2 px-4 py-2 rounded-lg text-sm text-[var(--link)] min-h-[40px]">🔊 Hear it</button>
+      <div id="qPy" class="py min-h-[1.35rem] text-base relative z-10"></div>
+      <div id="question" class="text-6xl font-bold leading-tight min-h-[4.5rem] flex items-center justify-center relative z-10"></div>
+      <button id="speak" class="relative z-10 mt-2.5 px-4 py-1.5 rounded-full bg-[var(--card-subtle)] border border-[var(--border)] text-sm font-semibold text-[var(--link)] min-h-[38px] active:scale-95 transition">🔊 Hear it</button>
     </div>
 
     <div id="opts" class="grid grid-cols-2 gap-3"></div>
 
     <div id="puRow" class="flex gap-3">
-      <button id="pu5050" class="flex-1 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm min-h-[44px]">✂️ 50/50 (<span id="c5050">2</span>)</button>
-      <button id="puFreeze" class="flex-1 py-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-sm min-h-[44px]">❄️ Freeze (<span id="cFreeze">2</span>)</button>
+      <button id="pu5050" class="tt-card flex-1 py-2.5 rounded-xl text-sm font-semibold min-h-[44px] active:scale-[0.98] transition">✂️ 50/50 (<span id="c5050">2</span>)</button>
+      <button id="puFreeze" class="tt-card flex-1 py-2.5 rounded-xl text-sm font-semibold min-h-[44px] active:scale-[0.98] transition">❄️ Freeze (<span id="cFreeze">2</span>)</button>
     </div>
-    <div id="feedback" class="text-center text-sm min-h-[1.5rem]"></div>
+    <div id="feedback" class="text-center text-sm font-medium min-h-[1.5rem]"></div>
   </div>
 
   <!-- Game over (Challenge) -->
   <div id="over" class="hidden space-y-4 text-center pt-4">
     <div id="overEmoji" class="text-5xl">💥</div>
-    <h2 class="text-2xl font-bold">You fell on floor <span id="oFloor"></span></h2>
-    <div class="text-4xl font-bold" id="oScore"></div>
-    <div id="newBest" class="text-[var(--warning)] font-semibold text-lg"></div>
+    <h2 class="text-2xl font-extrabold">You fell on floor <span id="oFloor"></span></h2>
+    <div class="text-4xl font-extrabold" id="oScore"></div>
+    <div id="newBest" class="text-[var(--warning)] font-bold text-lg"></div>
     <div id="rank" class="text-sm text-[var(--muted-foreground)]"></div>
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-left">
+    <div class="tt-card rounded-2xl p-3.5 text-left">
       <div class="flex items-center justify-between mb-2">
-        <div class="font-semibold">Words to review</div>
-        <button id="addAll" class="text-xs px-2.5 py-1.5 rounded border border-[var(--border)]">➕ Add all to flashcards</button>
+        <div class="font-bold">Words to review</div>
+        <button id="addAll" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card-subtle)] font-medium">➕ Add all to flashcards</button>
       </div>
       <div id="missed" class="text-sm space-y-2"></div>
     </div>
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-left">
-      <div class="font-semibold mb-2">🏆 Leaderboard</div>
-      <ol id="lbOver" class="space-y-1 text-sm"></ol>
+    <div class="tt-card rounded-2xl p-3.5 text-left">
+      <div class="font-bold mb-2">🏆 Leaderboard</div>
+      <ol id="lbOver" class="space-y-1.5 text-sm"></ol>
     </div>
-    <button id="againBtn" class="w-full py-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-lg font-semibold">One more run</button>
-    <button id="homeBtn1" class="w-full py-3 text-sm text-[var(--muted-foreground)]">← Home</button>
+    <button id="againBtn" class="btn-3d btn-challenge w-full py-4 rounded-2xl text-lg font-extrabold">One more run</button>
+    <button id="homeBtn1" class="w-full py-3 text-sm font-medium text-[var(--muted-foreground)]">← Home</button>
   </div>
 
   <!-- Learning home -->
   <div id="learn" class="hidden space-y-3">
     <div class="flex items-center justify-between">
-      <button id="homeBtn4" class="min-h-[40px] px-2 text-sm text-[var(--muted-foreground)]">← Home</button>
-      <div class="text-sm font-semibold">🎓 Learning mode</div>
+      <button id="homeBtn4" class="min-h-[40px] px-2 text-sm font-medium text-[var(--muted-foreground)]">← Home</button>
+      <div class="text-sm font-bold">🎓 Learning mode</div>
       <div class="w-14"></div>
     </div>
-    <div id="learnHeadline" class="text-center text-lg font-semibold"></div>
+    <div id="learnHeadline" class="text-center text-lg font-bold"></div>
     <div id="lvlList" class="space-y-2"></div>
-    <button id="startLearn" class="w-full py-4 rounded-xl bg-[var(--success)] text-black text-lg font-semibold">Start climbing</button>
-    <div class="text-xs text-[var(--muted-foreground)] bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+    <button id="startLearn" class="btn-3d btn-learn w-full py-4 rounded-2xl text-lg font-extrabold">Start climbing</button>
+    <div class="text-xs text-[var(--muted-foreground)] tt-card rounded-2xl p-3.5 leading-relaxed">
       Same timed, endless climb as Challenge mode, but with no leaderboard. It mixes words from every level. New words are introduced easiest-first, then return after a few questions. Each time you get one right it comes back later, and once mastered (12 in a row) it only shows up rarely to retest. A mistake brings it back soon.
     </div>
   </div>
@@ -151,32 +363,32 @@
   <!-- Learning summary -->
   <div id="lover" class="hidden space-y-4 text-center pt-2">
     <div class="text-5xl">🎓</div>
-    <h2 class="text-2xl font-bold">Run over</h2>
-    <div class="text-4xl font-bold" id="lScore"></div>
-    <div id="lMaster" class="text-[var(--success)] font-semibold"></div>
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-left">
+    <h2 class="text-2xl font-extrabold">Run over</h2>
+    <div class="text-4xl font-extrabold" id="lScore"></div>
+    <div id="lMaster" class="text-[var(--success)] font-bold"></div>
+    <div class="tt-card rounded-2xl p-3.5 text-left">
       <div class="flex items-center justify-between mb-2">
-        <div class="font-semibold">Words to review</div>
-        <button id="lAddAll" class="text-xs px-2.5 py-1.5 rounded border border-[var(--border)]">➕ Add all to flashcards</button>
+        <div class="font-bold">Words to review</div>
+        <button id="lAddAll" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card-subtle)] font-medium">➕ Add all to flashcards</button>
       </div>
       <div id="lMissed" class="text-sm space-y-2"></div>
     </div>
     <div id="lLevels" class="space-y-2 text-left"></div>
-    <button id="lAgain" class="w-full py-4 rounded-xl bg-[var(--success)] text-black text-lg font-semibold">Keep learning</button>
-    <button id="homeBtn5" class="w-full py-3 text-sm text-[var(--muted-foreground)]">← Home</button>
+    <button id="lAgain" class="btn-3d btn-learn w-full py-4 rounded-2xl text-lg font-extrabold">Keep learning</button>
+    <button id="homeBtn5" class="w-full py-3 text-sm font-medium text-[var(--muted-foreground)]">← Home</button>
   </div>
 
   <!-- Stats -->
   <div id="stats" class="hidden space-y-3">
     <div class="flex items-center justify-between">
-      <button id="homeBtn3" class="min-h-[40px] px-2 text-sm text-[var(--muted-foreground)]">← Home</button>
-      <div class="text-sm font-semibold">📊 Progress &amp; Achievements</div>
+      <button id="homeBtn3" class="min-h-[40px] px-2 text-sm font-medium text-[var(--muted-foreground)]">← Home</button>
+      <div class="text-sm font-bold">📊 Progress &amp; Badges</div>
       <button id="resetStats" class="min-h-[40px] px-2 text-xs text-[var(--muted-foreground)]">Reset</button>
     </div>
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+    <div class="tt-card rounded-2xl p-3.5 space-y-2.5">
       <div class="flex items-center justify-between">
-        <div class="font-semibold text-sm">🏅 Achievements</div>
-        <span id="achHeaderCount" class="text-xs text-[var(--warning)] font-semibold"></span>
+        <div class="font-bold text-sm">🏅 Achievements</div>
+        <span id="achHeaderCount" class="text-xs text-[var(--warning)] font-bold"></span>
       </div>
       <div id="achGrid" class="grid grid-cols-2 gap-2"></div>
     </div>
@@ -189,33 +401,33 @@
   <!-- Flashcards -->
   <div id="cards" class="hidden space-y-3">
     <div class="flex items-center justify-between">
-      <button id="homeBtn2" class="min-h-[40px] px-2 text-sm text-[var(--muted-foreground)]">← Home</button>
-      <div class="text-sm font-semibold">🗂️ Flashcards</div>
-      <div class="flex gap-2">
-        <button id="fcAudio" aria-label="Toggle audio" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-[var(--border)] text-base">🔊</button>
-        <button id="fcPinyin" aria-label="Toggle pinyin" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg border border-[var(--border)] text-base">拼</button>
+      <button id="homeBtn2" class="min-h-[40px] px-2 text-sm font-medium text-[var(--muted-foreground)]">← Home</button>
+      <div class="text-sm font-bold">🗂️ Flashcards</div>
+      <div class="flex gap-1.5">
+        <button id="fcAudio" aria-label="Toggle audio" class="w-9 h-9 flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card-subtle)] text-base">🔊</button>
+        <button id="fcPinyin" aria-label="Toggle pinyin" class="w-9 h-9 flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card-subtle)] text-base font-bold">拼</button>
       </div>
     </div>
-    <div class="flex gap-2 text-sm">
-      <button id="deckMine" class="flex-1 py-2.5 rounded-lg border border-[var(--border)]">My deck</button>
-      <button id="deckAll" class="flex-1 py-2.5 rounded-lg border border-[var(--border)]">All words</button>
+    <div class="flex gap-2 text-sm font-semibold">
+      <button id="deckMine" class="flex-1 py-2.5 rounded-xl border border-[var(--border)]">My deck</button>
+      <button id="deckAll" class="flex-1 py-2.5 rounded-xl border border-[var(--border)]">All words</button>
     </div>
     <div id="fcEmpty" class="hidden text-center text-[var(--muted-foreground)] py-8">
       Your deck is empty. Add missed words after a run, or switch to “All words”.
     </div>
     <div id="fcArea" class="space-y-3">
       <div class="text-xs text-center text-[var(--muted-foreground)]" id="fcProg"></div>
-      <div id="fcCard" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 text-center min-h-[14rem] flex flex-col items-center justify-center cursor-pointer select-none">
-        <div id="fcPy" class="py text-lg min-h-[1.4rem]"></div>
-        <div id="fcFront" class="text-7xl font-bold my-2"></div>
-        <div id="fcBack" class="hidden text-xl"></div>
-        <div id="fcHint" class="text-xs text-[var(--muted-foreground)] mt-3">Tap to flip</div>
+      <div id="fcCard" class="chinese-card rounded-2xl p-6 text-center min-h-[14rem] flex flex-col items-center justify-center cursor-pointer select-none">
+        <div id="fcPy" class="py text-lg min-h-[1.4rem] relative z-10"></div>
+        <div id="fcFront" class="text-7xl font-bold my-2 relative z-10"></div>
+        <div id="fcBack" class="hidden text-xl font-semibold relative z-10"></div>
+        <div id="fcHint" class="text-xs text-[var(--muted-foreground)] mt-3 relative z-10">Tap to flip</div>
       </div>
       <div class="flex gap-3">
-        <button id="fcAgain" class="flex-1 py-3 rounded-xl border border-[var(--error)] text-[var(--error)] font-semibold">Again</button>
-        <button id="fcGood" class="flex-1 py-3 rounded-xl bg-[var(--success)] text-black font-semibold">Got it</button>
+        <button id="fcAgain" class="flex-1 py-3 rounded-xl border-2 border-[var(--error)] text-[var(--error)] font-bold">Again</button>
+        <button id="fcGood" class="btn-3d btn-learn flex-1 py-3 rounded-xl font-bold">Got it</button>
       </div>
-      <button id="fcAdd" class="w-full text-sm py-2.5 rounded-lg border border-[var(--border)]"></button>
+      <button id="fcAdd" class="tt-card w-full text-sm font-medium py-2.5 rounded-xl"></button>
     </div>
   </div>
 </div>

@@ -25,13 +25,53 @@ const rivals = [
   ["newbie123", 900],
 ];
 
-// ---------- Settings ----------
+// ---------- Settings & Theme ----------
 const settings = {
   audio: store.get("tt_audio", true),
   pinyin: store.get("tt_pinyin", true),
   voice: store.get("tt_voice", "male"),
   speed: store.get("tt_speed", 1),
+  theme: store.get("tt_theme", "system"),
 };
+
+const darkMedia =
+  typeof window !== "undefined" && window.matchMedia
+    ? window.matchMedia("(prefers-color-scheme: dark)")
+    : null;
+
+function applyTheme() {
+  const isDark =
+    settings.theme === "dark" ||
+    (settings.theme !== "light" && Boolean(darkMedia && darkMedia.matches));
+  document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  const meta = $("themeColorMeta");
+  if (meta) meta.setAttribute("content", isDark ? "#0d1528" : "#fdf8f0");
+}
+
+if (darkMedia && darkMedia.addEventListener) {
+  darkMedia.addEventListener("change", () => {
+    if (settings.theme === "system") applyTheme();
+  });
+}
+applyTheme();
+
+function openSettingsModal() {
+  $("settingsModal").classList.remove("hidden");
+}
+function closeSettingsModal() {
+  $("settingsModal").classList.add("hidden");
+}
+
+$("openSettings").onclick = openSettingsModal;
+$("closeSettings").onclick = closeSettingsModal;
+$("settingsModal").onclick = (e) => {
+  if (e.target === $("settingsModal")) closeSettingsModal();
+};
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("settingsModal").classList.contains("hidden")) {
+    closeSettingsModal();
+  }
+});
 
 const speak = (hanzi, forceEnabled) =>
   speakWord(hanzi, forceEnabled !== undefined ? forceEnabled : settings.audio, {
@@ -44,6 +84,8 @@ function saveSettings() {
   store.set("tt_pinyin", settings.pinyin);
   store.set("tt_voice", settings.voice);
   store.set("tt_speed", settings.speed);
+  store.set("tt_theme", settings.theme);
+  applyTheme();
   syncSettingsUI();
 }
 
@@ -52,17 +94,22 @@ function syncSettingsUI() {
   $("pinyinToggle").checked = settings.pinyin;
   $("voiceSelect").value = settings.voice;
   $("speedSelect").value = String(settings.speed);
+  $("themeSelect").value = settings.theme;
   for (const id of ["gAudio", "fcAudio"]) {
     $(id).textContent = settings.audio ? "🔊" : "🔇";
     $(id).style.opacity = settings.audio ? 1 : 0.5;
   }
   for (const id of ["gPinyin", "fcPinyin"]) {
     $(id).style.opacity = settings.pinyin ? 1 : 0.45;
-    $(id).style.background = settings.pinyin ? "var(--primary)" : "transparent";
+    $(id).style.background = settings.pinyin ? "var(--primary)" : "var(--card-subtle)";
     $(id).style.color = settings.pinyin ? "var(--primary-foreground)" : "inherit";
   }
 }
 
+$("themeSelect").onchange = (e) => {
+  settings.theme = e.target.value;
+  saveSettings();
+};
 $("audioToggle").onchange = (e) => {
   settings.audio = e.target.checked;
   saveSettings();
@@ -179,7 +226,9 @@ $("homeBtn1").onclick =
 // Handle Android hardware Back button (Capacitor) + browser back button
 try {
   App.addListener("backButton", () => {
-    if (activeScreen !== "start") {
+    if (!$("settingsModal").classList.contains("hidden")) {
+      closeSettingsModal();
+    } else if (activeScreen !== "start") {
       home(false);
     } else {
       App.exitApp();
