@@ -1,5 +1,5 @@
 // Offline cache: network-first so updates show up, falls back to cache when offline.
-const CACHE = "tone-tower-v6";
+const CACHE = "tone-tower-v7";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
