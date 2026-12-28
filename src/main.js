@@ -14,6 +14,8 @@ import {
 } from "./celebrate.js";
 import { App } from "@capacitor/app";
 import { createTutorialController, shouldShowTutorial } from "./tutorial.js";
+import { STREAK_KEY, getStreakState, recordDailyPlay } from "./streak.js";
+import { syncDailyReminder, sendTestReminder } from "./reminders.js";
 
 const $ = (id) => document.getElementById(id);
 const byHanzi = (h) => W.find((w) => w[0] === h);
@@ -33,7 +35,11 @@ const settings = {
   voice: store.get("tt_voice", "male"),
   speed: store.get("tt_speed", 1),
   theme: store.get("tt_theme", "system"),
+  reminderEnabled: store.get("tt_rem_on", false),
+  reminderTime: store.get("tt_rem_time", "19:00"),
 };
+
+let dailyStreak = store.get(STREAK_KEY, {});
 
 const darkMedia =
   typeof window !== "undefined" && window.matchMedia
@@ -87,6 +93,8 @@ function saveSettings() {
   store.set("tt_voice", settings.voice);
   store.set("tt_speed", settings.speed);
   store.set("tt_theme", settings.theme);
+  store.set("tt_rem_on", settings.reminderEnabled);
+  store.set("tt_rem_time", settings.reminderTime);
   applyTheme();
   syncSettingsUI();
 }
@@ -97,6 +105,10 @@ function syncSettingsUI() {
   $("voiceSelect").value = settings.voice;
   $("speedSelect").value = String(settings.speed);
   $("themeSelect").value = settings.theme;
+  $("reminderToggle").checked = settings.reminderEnabled;
+  $("reminderTime").value = settings.reminderTime;
+  $("reminderTimeRow").style.opacity = settings.reminderEnabled ? 1 : 0.5;
+  $("reminderTime").disabled = !settings.reminderEnabled;
   for (const id of ["gAudio", "fcAudio"]) {
     $(id).textContent = settings.audio ? "🔊" : "🔇";
     $(id).style.opacity = settings.audio ? 1 : 0.5;
@@ -106,6 +118,21 @@ function syncSettingsUI() {
     $(id).style.background = settings.pinyin ? "var(--primary)" : "var(--card-subtle)";
     $(id).style.color = settings.pinyin ? "var(--primary-foreground)" : "inherit";
   }
+}
+
+async function applyReminder(requestPermission = false) {
+  const st = getStreakState(dailyStreak);
+  const res = await syncDailyReminder({
+    enabled: settings.reminderEnabled,
+    time: settings.reminderTime,
+    streakDays: st.current,
+    requestPermission,
+  });
+  if (res.denied && settings.reminderEnabled) {
+    settings.reminderEnabled = false;
+    saveSettings();
+  }
+  $("reminderStatus").textContent = res.status;
 }
 
 $("themeSelect").onchange = (e) => {
@@ -131,6 +158,21 @@ $("speedSelect").onchange = (e) => {
   settings.speed = Number(e.target.value) || 1;
   saveSettings();
   if (settings.audio) speak("你好", true);
+};
+$("reminderToggle").onchange = async (e) => {
+  settings.reminderEnabled = e.target.checked;
+  saveSettings();
+  await applyReminder(true);
+};
+$("reminderTime").onchange = async (e) => {
+  settings.reminderTime = e.target.value || "19:00";
+  saveSettings();
+  if (settings.reminderEnabled) await applyReminder(false);
+};
+$("testReminder").onclick = async () => {
+  const st = getStreakState(dailyStreak);
+  const res = await sendTestReminder(st.current);
+  $("reminderStatus").textContent = res.status;
 };
 
 function toggleAudio() {
@@ -203,6 +245,28 @@ function lbRender(el) {
     .join("");
 }
 
+function renderHomeStreak() {
+  const st = getStreakState(dailyStreak);
+  const pill = $("homeStreakPill");
+  const txt = $("homeStreakText");
+  if (!pill || !txt) return;
+  if (st.current > 0 && st.playedToday) {
+    txt.textContent = `${st.current}-day streak ✓`;
+    pill.style.borderColor = "var(--success)";
+  } else if (st.atRisk) {
+    txt.textContent = `${st.current}-day streak · play today`;
+    pill.style.borderColor = "var(--warning)";
+  } else {
+    txt.textContent = "0-day streak";
+    pill.style.borderColor = "";
+  }
+}
+
+$("homeStreakPill").onclick = () => {
+  renderStats();
+  show("stats");
+};
+
 function home(pushHistory = false) {
   clearPending();
   runId++;
@@ -213,6 +277,7 @@ function home(pushHistory = false) {
   $("bestScoreStart").textContent = store.get("tt_best", 0);
   $("deckCount").textContent = getDeckKeys().length;
   $("achCount").textContent = `${Object.keys(achievements).length}/${ACHIEVEMENTS.length}`;
+  renderHomeStreak();
   lbRender($("lbStart"));
   show("start", pushHistory);
 }
@@ -280,10 +345,32 @@ function checkAndFireAchievements(runEnded = false) {
   return true;
 }
 
+function markPlayedToday() {
+  const res = recordDailyPlay(dailyStreak);
+  if (!res.incremented) return;
+  dailyStreak = res.data;
+  store.set(STREAK_KEY, dailyStreak);
+  renderHomeStreak();
+  const n = res.state.current;
+  showCelebrationBanner({
+    kind: "streak",
+    eyebrow: "Daily Play Streak",
+    icon: "🔥",
+    title: n === 1 ? "Day 1 Streak Started!" : `Day ${n} Streak!`,
+    sub: n === 1 ? "Come back tomorrow to keep it growing" : `Best daily streak: ${res.state.best} days`,
+    duration: 2100,
+  });
+  burstConfetti("mini");
+  if (settings.reminderEnabled) {
+    applyReminder(false);
+  }
+}
+
 function recordResult(hanzi, ok, isLearn) {
   qcount = recordWordResult(stats, qcount, hanzi, ok, isLearn);
   if (isLearn) store.set("tt_q", qcount);
   store.set("tt_stats", stats);
+  markPlayedToday();
 }
 
 function lvlBars() {
@@ -742,7 +829,56 @@ function renderAchievementsGrid() {
   }).join("");
 }
 
+function renderDailyStreakCard() {
+  const el = $("dailyStreakCard");
+  if (!el) return;
+  const st = getStreakState(dailyStreak);
+  const statusText = st.playedToday
+    ? "Played today ✓"
+    : st.atRisk
+      ? "Play today to keep your streak!"
+      : "Play a round today to start!";
+  const statusColor = st.playedToday
+    ? "var(--success)"
+    : st.atRisk
+      ? "var(--warning)"
+      : "var(--muted-foreground)";
+  el.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div class="font-bold text-sm">🔥 Daily Streak</div>
+      <span class="text-xs font-semibold" style="color:${statusColor}">${statusText}</span>
+    </div>
+    <div class="grid grid-cols-2 gap-2 text-center">
+      <div class="rounded-xl p-2.5 bg-[var(--card-subtle)] border border-[var(--border)]">
+        <div class="text-2xl font-extrabold text-[var(--primary)]">${st.current}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Current days</div>
+      </div>
+      <div class="rounded-xl p-2.5 bg-[var(--card-subtle)] border border-[var(--border)]">
+        <div class="text-2xl font-extrabold text-[var(--gold)]">${st.best}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Best streak</div>
+      </div>
+    </div>
+    <div class="grid grid-cols-7 gap-1.5 pt-1">
+      ${st.days
+        .map(
+          (d) => `<div class="flex flex-col items-center gap-1">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border ${
+              d.played
+                ? "bg-[var(--success)] text-white border-[var(--success)]"
+                : d.isToday
+                  ? "bg-[var(--card-subtle)] border-[var(--warning)] text-[var(--foreground)]"
+                  : "bg-[var(--card-subtle)] border-[var(--border)] text-[var(--muted-foreground)] opacity-60"
+            }">${d.played ? "🔥" : "·"}</div>
+            <span class="text-[10px] font-semibold ${d.isToday ? "text-[var(--foreground)]" : "text-[var(--muted-foreground)]"}">${d.label}</span>
+          </div>`
+        )
+        .join("")}
+    </div>
+  `;
+}
+
 function renderStats() {
+  renderDailyStreakCard();
   renderAchievementsGrid();
   $("statLevels").innerHTML = lvlBars();
   const groups = { expert: [], struggling: [], learning: [], new: [] };
@@ -890,6 +1026,7 @@ function fcGrade(good) {
   }
   if (good) fcDone++;
   else fcQueue.push(fcWord);
+  markPlayedToday();
   playSfx(good ? "good" : "bad", settings.audio);
   fcNext();
 }
@@ -937,6 +1074,11 @@ $("replayTutorial").onclick = () => {
 
 syncSettingsUI();
 home(false);
+if (settings.reminderEnabled) {
+  applyReminder(false);
+} else {
+  $("reminderStatus").textContent = "Daily reminder is off.";
+}
 if (shouldShowTutorial(store)) {
   tutorial.open(0);
 }

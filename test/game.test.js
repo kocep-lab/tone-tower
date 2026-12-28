@@ -181,3 +181,57 @@ test("first-time user tutorial shows once until onboarded", () => {
   fakeStore.set(TUTORIAL_KEY, true);
   assert.equal(shouldShowTutorial(fakeStore), false);
 });
+
+import { getStreakState, recordDailyPlay } from "../src/streak.js";
+import { parseTime, formatTimeLabel, buildReminderCopy } from "../src/reminders.js";
+
+test("daily play streak increments on consecutive days, is idempotent same day, and resets after a gap", () => {
+  const day1 = new Date(2026, 11, 20, 10, 0, 0);
+  const day1Late = new Date(2026, 11, 20, 22, 30, 0);
+  const day2 = new Date(2026, 11, 21, 9, 0, 0);
+  const day4 = new Date(2026, 11, 23, 12, 0, 0);
+
+  let data = {};
+  const r1 = recordDailyPlay(data, day1);
+  assert.equal(r1.incremented, true);
+  assert.equal(r1.state.current, 1);
+  assert.equal(r1.state.best, 1);
+  assert.equal(r1.state.playedToday, true);
+  assert.equal(r1.state.days.length, 7);
+  data = r1.data;
+
+  // Same day again does not double-increment
+  const r1b = recordDailyPlay(data, day1Late);
+  assert.equal(r1b.incremented, false);
+  assert.equal(r1b.state.current, 1);
+
+  // Next day before playing: atRisk is true, streak still shown
+  const beforeDay2 = getStreakState(data, day2);
+  assert.equal(beforeDay2.atRisk, true);
+  assert.equal(beforeDay2.playedToday, false);
+  assert.equal(beforeDay2.current, 1);
+
+  // Playing on day 2 increments to 2
+  const r2 = recordDailyPlay(data, day2);
+  assert.equal(r2.incremented, true);
+  assert.equal(r2.state.current, 2);
+  assert.equal(r2.state.best, 2);
+  data = r2.data;
+
+  // Skipping day 3 resets current streak to 0 on day 4 while preserving best
+  const onDay4Before = getStreakState(data, day4);
+  assert.equal(onDay4Before.current, 0);
+  assert.equal(onDay4Before.best, 2);
+  const r4 = recordDailyPlay(data, day4);
+  assert.equal(r4.state.current, 1);
+  assert.equal(r4.state.best, 2);
+});
+
+test("reminder time parsing, formatting, and streak-aware copy work cleanly", () => {
+  assert.deepEqual(parseTime("19:30"), { hour: 19, minute: 30 });
+  assert.deepEqual(parseTime("invalid"), { hour: 19, minute: 0 });
+  assert.equal(formatTimeLabel("08:05"), "8:05 AM");
+  assert.equal(formatTimeLabel("19:00"), "7:00 PM");
+  assert.ok(buildReminderCopy(5).title.includes("5-day streak"));
+  assert.ok(buildReminderCopy(0).title.includes("Tone Tower"));
+});
